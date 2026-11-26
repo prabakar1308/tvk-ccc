@@ -91,7 +91,19 @@ export default function DashboardLayout({
 
   const SidebarContent = () => (
     <>
-        <div className="flex flex-col items-center justify-center py-3.5 relative shrink-0">
+        {/* Sidebar Bottom Decorative Image */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-[90px] z-0 overflow-hidden">
+          <img
+            src="/sidebar-bottom.jpg"
+            alt=""
+            aria-hidden="true"
+            className="w-full h-auto object-cover object-bottom select-none opacity-90"
+          />
+          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#8F0A1B] via-[#8F0A1B]/70 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/75 via-black/40 to-transparent" />
+        </div>
+
+        <div className="flex flex-col items-center justify-center py-3.5 relative z-10 shrink-0">
           {/* Close button for overlay (< lg) */}
           <button 
             onClick={() => setIsOverlayOpen(false)}
@@ -99,17 +111,26 @@ export default function DashboardLayout({
             aria-label="Close menu"
           >
             <X className="w-5 h-5" />
-          </button>
+          </button          >
 
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center overflow-hidden">
-              <Image src="/TVK Connect1.png" alt="CCC Logo" width={48} height={48} className="object-cover" />
+          {/* logo area */}
+          {/* logo area */}
+          <div className="w-full px-3 pt-1">
+            <div className="w-[85%] pl-[30px] overflow-hidden shadow-sm">
+              <Image
+                src="/sidebar-leaders-banner.png"
+                alt="பிறப்பொக்கும் எல்லா உயிர்க்கும்!"
+                width={1024}
+                height={350}
+                className="w-full h-auto object-contain"
+                priority
+              />
             </div>
           </div>
           <p className="text-[11px] uppercase tracking-[0.05em] font-bold text-white mt-1.5 text-center w-full border-b border-white/20 pb-2.5">{tSidebar('cadreCommandCentre')}</p>
         </div>
 
-        <nav className="flex-1 min-h-0 overflow-y-auto py-2 px-3 space-y-0.5 custom-scrollbar">
+        <nav className="relative z-10 flex-1 min-h-0 overflow-y-auto py-2 px-3 space-y-0.5 custom-scrollbar">
           {navItems.map((item) => {
             const isActive =
               pathname === item.href ||
@@ -134,7 +155,8 @@ export default function DashboardLayout({
           })}
         </nav>
 
-        <div className="py-2.5 px-4 flex flex-col items-center mt-auto border-t border-white/10 shrink-0">
+        {/* developed by area */}
+        <div className="relative z-10 h-[90px] bg-[#170404] px-4 flex flex-col items-center justify-center mt-auto  shrink-0">
           <p className="text-white/60 text-[10px] uppercase tracking-wider mb-0.5">{tSidebar('developedBy')}</p>
           <h3 className="text-[#FFD700] font-bold text-[13px] text-center mb-0.5">Prabakaran</h3>
           <p className="text-white/80 text-[11px] text-center leading-tight">
@@ -157,14 +179,14 @@ export default function DashboardLayout({
 
       {/* Sidebar - Desktop (>= lg: docked in layout) */}
       <aside className={`bg-[#8F0A1B] flex-col hidden lg:flex text-white shadow-xl z-20 shrink-0 h-full max-h-screen overflow-hidden transition-all duration-300 ${isDesktopSidebarOpen ? 'w-[280px]' : 'w-0 overflow-hidden'}`}>
-        <div className="w-[280px] h-full flex flex-col min-h-0 overflow-hidden">
+        <div className="relative w-[280px] h-full flex flex-col min-h-0 overflow-hidden">
           <SidebarContent />
         </div>
       </aside>
 
       {/* Sidebar - Overlay (< lg: mobile & md-lg tablet) */}
       <aside className={`fixed top-0 left-0 bottom-0 w-[280px] bg-[#8F0A1B] flex flex-col text-white shadow-2xl z-50 transform transition-transform duration-300 ease-in-out lg:hidden overflow-hidden ${isOverlayOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-        <div className="w-full h-full flex flex-col min-h-0 overflow-hidden">
+        <div className="relative w-full h-full flex flex-col min-h-0 overflow-hidden">
           <SidebarContent />
         </div>
       </aside>
@@ -319,7 +341,7 @@ export default function DashboardLayout({
         </main>
         
         {/* Global Footer */}
-        <footer className="bg-[#8F0A1B] text-white py-2.5 px-4 md:px-8 flex flex-col md:flex-row justify-between items-center text-[13px] md:text-[14px] shrink-0 gap-2 md:gap-0">
+        <footer className="bg-[#170404] text-white py-2.5 px-4 md:px-8 flex flex-col md:flex-row justify-between items-center text-[13px] md:text-[14px] shrink-0 gap-2 md:gap-0">
           <div className="flex items-center gap-3">
             <div className="w-5 h-5 md:w-6 md:h-6 bg-gradient-to-r from-red-600 via-yellow-500 to-red-600 rounded-full flex items-center justify-center border border-white/20">
               <div className="w-1.5 h-1.5 md:w-2 md:h-2 bg-black rounded-full" />

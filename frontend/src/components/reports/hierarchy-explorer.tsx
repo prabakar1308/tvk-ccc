@@ -183,7 +183,7 @@ export function HierarchyExplorer({
 
   // Expanded Sidebar Tree
   return (
-    <div className="w-full lg:w-64 xl:w-72 2xl:w-80 shrink-0 bg-white dark:bg-zinc-900 border border-border/70 rounded-xl p-3.5 shadow-xs flex flex-col h-[700px] transition-all">
+    <div className="w-full lg:w-72 xl:w-80 2xl:w-88 shrink-0 bg-white dark:bg-zinc-900 border border-border/70 rounded-xl p-3.5 shadow-xs flex flex-col h-[700px] transition-all">
       {/* Title & Actions */}
       <div className="flex items-center justify-between pb-2.5 border-b border-border/50">
         <h2 className="text-sm sm:text-base font-heading font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">

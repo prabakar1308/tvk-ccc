@@ -1,15 +1,11 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import Image from 'next/image';
-import dbImageMobile from '../../../../public/db_image_mobile.png';
-import dbImageTablet from '../../../../public/db_image_tablet.png';
 import dbImageDesktop from '../../../../public/db_image_desktop.png';
-import dbImageDesktopLarge from '../../../../public/db_image_desktop_large.png';
 import { 
   Users, Store, Building2, Building, MapPin, ArrowRight, 
   Network, Megaphone, BarChart2, Phone, 
-  ShieldCheck, UserCheck, Layers, Sparkles, ChevronRight,
+  ShieldCheck, UserCheck, Layers, ChevronRight,
   Printer
 } from "lucide-react";
 import {
@@ -131,78 +127,31 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6 sm:space-y-8 pt-2 sm:pt-4 pb-12 animate-in fade-in slide-in-from-bottom-3 duration-500 fill-mode-both">
-      {/* Simple Executive Welcome Bar */}
-      <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-[#8F0A1B]/5 via-[#FFC72C]/10 to-transparent p-3.5 sm:p-4 rounded-2xl border border-[#8F0A1B]/15 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#8F0A1B] text-white flex items-center justify-center shadow-xs shrink-0">
-            <Sparkles className="w-5 h-5 text-[#FFC72C]" />
-          </div>
-          <div>
-            <h2 className="text-base sm:text-lg font-extrabold text-zinc-900 dark:text-zinc-100 leading-tight">
-              {userName
-                ? t('welcomeUser', { name: userName })
-                : t('welcomeCadre')}
-            </h2>
-            <p className="text-xs font-semibold text-muted-foreground mt-0.5">
-              {t('constituencySubtitle')}
-            </p>
-          </div>
-        </div>
+      {/* Hero Banner Video with Overlay Welcome Bar */}
+      <div className="w-full rounded-[20px] sm:rounded-[24px] overflow-hidden shadow-md relative bg-[#8F0A1B] border border-[#8F0A1B]/20 group aspect-video max-h-[65vh] md:max-h-[52vh] md:max-h-[52dvh]">
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="metadata"
+          poster={dbImageDesktop.src}
+          aria-label="TVK Leaders - வெற்றி தமிழ்நாடு"
+          className="w-full h-full object-cover"
+        >
+          <source src="https://tvkassets.minsky.studio/TVK_FINAL_ULTRA.webm" type="video/webm" />
+        </video>
 
-        {/* <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-900/40 shrink-0">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          {t('commandCenterActive', { fallback: 'Live' })}
-        </span> */}
-      </div>
-
-      {/* Hero Banner Image */}
-      <div className="w-full rounded-[20px] sm:rounded-[24px] overflow-hidden shadow-md relative bg-[#8F0A1B] border border-[#8F0A1B]/20 group h-[500px] sm:h-[240px] md:h-[260px] lg:h-[280px] xl:h-[320px] 2xl:h-[420px] max-h-[60vh] md:max-h-[48vh] max-h-[48dvh]">
-        {/* Mobile View Image (< 640px) */}
-        <div className="relative w-full h-full overflow-hidden block sm:hidden">
-          <Image
-            src={dbImageMobile}
-            alt="TVK Leaders - வெற்றி தமிழ்நாடு"
-            fill
-            priority
-            sizes="(max-width: 640px) 100vw, 420px"
-            className="object-cover object-top group-hover:scale-[1.01] transition-transform duration-700"
-          />
-        </div>
-
-        {/* Tablet View Image (640px - 1023px) */}
-        <div className="relative w-full h-full overflow-hidden hidden sm:block lg:hidden">
-          <Image
-            src={dbImageTablet}
-            alt="TVK Leaders - வெற்றி தமிழ்நாடு"
-            fill
-            priority
-            sizes="(max-width: 1024px) 100vw, 768px"
-            className="object-cover object-top group-hover:scale-[1.01] transition-transform duration-700"
-          />
-        </div>
-
-        {/* Desktop View Image (1024px - 1600px) */}
-        <div className="relative w-full h-full overflow-hidden hidden [@media(min-width:1024px)_and_(max-width:1600px)]:block">
-          <Image
-            src={dbImageDesktop}
-            alt="TVK Leaders - வெற்றி தமிழ்நாடு"
-            fill
-            priority
-            sizes="(max-width: 1600px) 100vw, 1400px"
-            className="object-cover object-top group-hover:scale-[1.01] transition-transform duration-700"
-          />
-        </div>
-
-        {/* Large Desktop View Image (> 1600px) */}
-        <div className="relative w-full h-full overflow-hidden hidden min-[1601px]:block">
-          <Image
-            src={dbImageDesktopLarge}
-            alt="TVK Leaders - வெற்றி தமிழ்நாடு"
-            fill
-            priority
-            sizes="(min-width: 1601px) 100vw, 1920px"
-            className="object-cover object-top group-hover:scale-[1.01] transition-transform duration-700"
-          />
+        {/* Simple Executive Welcome Bar Overlay */}
+        <div className="absolute top-3 left-4 right-4 sm:top-5 sm:left-6 sm:right-auto z-10 pointer-events-none">
+          <h2 className="text-sm sm:text-lg font-extrabold text-white leading-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+            {userName
+              ? t('welcomeUser', { name: userName })
+              : t('welcomeCadre')}
+          </h2>
+          <p className="text-[11px] sm:text-xs font-semibold text-white/90 mt-0.5 drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]">
+            {t('constituencySubtitle')}
+          </p>
         </div>
       </div>
 
