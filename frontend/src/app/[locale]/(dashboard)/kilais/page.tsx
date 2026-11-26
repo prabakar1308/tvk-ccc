@@ -51,7 +51,7 @@ import { translateAreaToTamil, translateAreaToEnglish } from '@/lib/area-transla
 import { i18nApi } from '@/services/api/i18n';
 import { KilaisFilters } from './components/kilais-filters';
 
-export function getKilaiCadreStatus(count: number, locale: string) {
+function getKilaiCadreStatus(count: number, locale: string) {
   if (count >= 15) {
     return {
       key: 'ACTIVE',

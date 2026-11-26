@@ -19,6 +19,7 @@ import { RolesModule } from './roles/roles.module';
 import { PanchayatsModule } from './panchayats/panchayats.module';
 import { VillagesModule } from './villages/villages.module';
 import { ElectionsModule } from './elections/elections.module';
+import { ReportsModule } from './reports/reports.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { ElectionsModule } from './elections/elections.module';
     PanchayatsModule,
     VillagesModule,
     ElectionsModule,
+    ReportsModule,
   ],
   controllers: [AppController],
   providers: [

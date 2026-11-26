@@ -87,6 +87,7 @@ model District {
 
   unions    Union[]
   cadres    Cadre[]
+  activities PartyActivity[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -112,6 +113,7 @@ model Union {
   kilais Kilai[]
   cadres Cadre[]
   booths Booth[]
+  activities PartyActivity[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -208,6 +210,7 @@ model Kilai {
   officeBearers OfficeBearer[]
 
   booths Booth[]
+  activities PartyActivity[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -278,6 +281,7 @@ model Wing {
   translations Json?
 
   cadres Cadre[]
+  activities PartyActivity[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -417,3 +421,43 @@ model BoothElectionResult {
   @@index([boothId])
   @@index([electionId])
 }
+
+enum ActivityType {
+  MEETING
+  CAMPAIGN
+  WELFARE
+  PROTEST
+  GENERAL
+}
+
+model PartyActivity {
+  id           String       @id @default(uuid())
+  title        String
+  titleTa      String?
+  type         ActivityType @default(MEETING)
+  date         DateTime     @default(now())
+  participants Int          @default(0)
+  location     String?
+  description  String?
+  photos       Json?
+
+  districtId   String?
+  district     District?    @relation(fields: [districtId], references: [id], onDelete: SetNull)
+
+  unionId      String?
+  union        Union?       @relation(fields: [unionId], references: [id], onDelete: SetNull)
+
+  kilaiId      String?
+  kilai        Kilai?       @relation(fields: [kilaiId], references: [id], onDelete: SetNull)
+
+  wingId       String?
+  wing         Wing?        @relation(fields: [wingId], references: [id], onDelete: SetNull)
+
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([unionId, date])
+  @@index([kilaiId, date])
+  @@index([districtId, date])
+}
+
