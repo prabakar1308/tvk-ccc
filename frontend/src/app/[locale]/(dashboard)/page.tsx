@@ -153,6 +153,15 @@ export default function DashboardPage() {
             {t('constituencySubtitle')}
           </p>
         </div>
+
+        {/* Right Top Corner Transparent Leaders Overlay */}
+        <div className="pointer-events-none absolute top-2 right-2 sm:top-3 sm:right-4 z-10 h-[32%] sm:h-[38%] w-auto">
+          <img
+            src="/video-leaders-overlay.png"
+            alt="TVK Leaders"
+            className="h-full w-auto object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.45)]"
+          />
+        </div>
       </div>
 
       {/* Main KPI Stats Row - Matching Org Units Cards Design */}
