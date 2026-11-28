@@ -66,8 +66,8 @@ export default function DashboardLayout({
     { name: tSidebar('wings'), href: '/wings', icon: 'bird', permission: 'wings:read' },
     { name: tSidebar('booths'), href: '/booths', icon: 'map-pin', permission: 'booths:read' },
     { name: tSidebar('announcements'), href: '/announcements', icon: 'clipboard-list', permission: 'announcements:read' },
-    { name: tSidebar('analytics'), href: '/analytics', icon: 'bar-chart', permission: 'analytics:read' },
-    { name: tSidebar('reports'), href: '/reports', icon: 'file-text', permission: 'reports:read' },
+    { name: tSidebar('analytics'), href: '/analytics', icon: 'bar-chart', permission: null },
+    { name: tSidebar('reports'), href: '/reports', icon: 'file-text', permission: null },
     { name: tSidebar('settings'), href: '/settings', icon: 'settings', permission: 'settings:read' },
   ].filter(item => !item.permission || hasPermission(item.permission));
 

@@ -461,3 +461,57 @@ model PartyActivity {
   @@index([districtId, date])
 }
 
+enum JourneyEventStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum JourneyCategory {
+  MAJOR_EVENT
+  WELFARE_ACTIVITY
+  ADMIN_MEETING
+  PUBLIC_SERVICE
+  CAMPAIGN
+  GENERAL
+}
+
+model JourneyEvent {
+  id                String             @id @default(uuid())
+  year              Int
+  eventDate         DateTime
+  title             String
+  titleTa           String?
+  description       String?
+  descriptionTa     String?
+  location          String?
+  locationTa        String?
+  chiefGuest        String?
+  chiefGuestTa      String?
+  category          JourneyCategory    @default(GENERAL)
+  participantsCount Int                @default(0)
+  isFeatured        Boolean            @default(false)
+  sortOrder         Int                @default(0)
+  coverImageUrl     String?
+  media             Json?
+  status            JourneyEventStatus @default(DRAFT)
+  publishedAt       DateTime?
+  createdById       String?
+  updatedById       String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([year, status, eventDate])
+  @@index([isFeatured, status])
+}
+
+model JourneyYearConfig {
+  id          String   @id @default(uuid())
+  year        Int      @unique
+  isUpcoming  Boolean  @default(false)
+  highlights  Json?
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
