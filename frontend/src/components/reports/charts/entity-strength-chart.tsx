@@ -118,11 +118,11 @@ export function EntityStrengthChart({
 
       {/* Clickable pill prompt */}
       {items.length > 0 && (
-        <div className="flex items-center justify-between pt-2 text-xs text-muted-foreground border-t border-border/40 mt-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs text-muted-foreground border-t border-border/40 mt-2">
           <span className="text-muted-foreground font-medium">
             {locale === 'ta' ? 'விரிவான தகவலுக்கு கிளிக் செய்க:' : 'Click child entity to drill down:'}
           </span>
-          <div className="flex items-center gap-1.5 flex-wrap justify-end">
+          <div className="flex items-center gap-1.5 flex-wrap">
             {items.slice(0, 4).map((item) => (
               <button
                 key={item.id}

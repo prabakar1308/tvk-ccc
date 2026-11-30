@@ -101,81 +101,83 @@ export function AdminOverviewChart({
   }, [totalAdministrators, generalCount, wingsCount, locale]);
 
   return (
-    <div className="flex flex-col md:flex-row items-center justify-between gap-4 md:gap-6 h-full">
-      {/* Donut Chart Container */}
-      <div className="w-full md:w-[44%] h-[210px] shrink-0 flex items-center justify-center">
-        <EChartsWrapper option={option} height={210} loading={isLoading} />
-      </div>
-
-      {/* Styled Side Legend */}
-      <div className="w-full md:w-[56%] space-y-2.5 text-sm">
-        {/* General Admin Card */}
-        <div className="p-3 rounded-xl bg-red-50/80 dark:bg-red-950/30 border border-red-100 dark:border-red-900/40">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="w-3 h-3 rounded-full bg-[#8F0A1B] shrink-0" />
-              <span className="font-bold text-[#8F0A1B] dark:text-red-300 text-sm truncate">
-                {locale === 'ta' ? 'பொது நிர்வாகிகள்' : 'General Administration'}
-              </span>
-            </div>
-            <div className="font-extrabold text-[#8F0A1B] dark:text-red-300 tabular-nums text-sm shrink-0">
-              {generalCount.toLocaleString()}{' '}
-              <span className="text-xs font-semibold opacity-85">({generalPercentage}%)</span>
-            </div>
-          </div>
-          <p className="text-xs text-muted-foreground mt-1 ml-5">
-            {locale === 'ta'
-              ? 'செயலாளர், இணைச் செயலாளர், பொருளாளர், துணைச் செயலாளர், செயற்குழு'
-              : 'Secretary, Joint Secretary, Treasurer, Deputy Secretary, EC Members'}
-          </p>
+    <div className="@container h-full">
+      <div className="flex flex-col @[520px]:flex-row items-center justify-between gap-4 @[520px]:gap-5 h-full">
+        {/* Donut Chart Container */}
+        <div className="w-full @[520px]:w-[42%] h-[200px] shrink-0 flex items-center justify-center">
+          <EChartsWrapper option={option} height={200} loading={isLoading} />
         </div>
 
-        {/* Wings Admin Card Header */}
-        <div className="p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-100 dark:border-amber-900/40">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="w-3 h-3 rounded-full bg-[#FFC72C] shrink-0" />
-              <span className="font-bold text-amber-900 dark:text-amber-300 text-sm truncate">
-                {locale === 'ta'
-                  ? `அணி நிர்வாகிகள் (${wingsBreakdown.length} அணிகள்)`
-                  : `Wings Administration (${wingsBreakdown.length} Wings)`}
-              </span>
+        {/* Styled Side Legend */}
+        <div className="w-full @[520px]:w-[58%] min-w-0 space-y-2.5 text-sm">
+          {/* General Admin Card */}
+          <div className="p-3 rounded-xl bg-red-50/80 dark:bg-red-950/30 border border-red-100 dark:border-red-900/40">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-3 h-3 rounded-full bg-[#8F0A1B] shrink-0" />
+                <span className="font-bold text-[#8F0A1B] dark:text-red-300 text-sm truncate">
+                  {locale === 'ta' ? 'பொது நிர்வாகிகள்' : 'General Administration'}
+                </span>
+              </div>
+              <div className="font-extrabold text-[#8F0A1B] dark:text-red-300 tabular-nums text-sm shrink-0 whitespace-nowrap">
+                {generalCount.toLocaleString()}{' '}
+                <span className="text-xs font-semibold opacity-85">({generalPercentage}%)</span>
+              </div>
             </div>
-            <div className="font-extrabold text-amber-900 dark:text-amber-300 tabular-nums text-sm shrink-0">
-              {wingsCount.toLocaleString()}{' '}
-              <span className="text-xs font-semibold opacity-85">({wingsPercentage}%)</span>
-            </div>
+            <p className="text-xs text-muted-foreground mt-1 ml-5">
+              {locale === 'ta'
+                ? 'செயலாளர், இணைச் செயலாளர், பொருளாளர், துணைச் செயலாளர், செயற்குழு'
+                : 'Secretary, Joint Secretary, Treasurer, Deputy Secretary, EC Members'}
+            </p>
           </div>
-          <p className="text-xs text-muted-foreground mt-1 ml-5">
-            {locale === 'ta'
-              ? 'ஒருங்கிணைப்பாளர், இணை ஒருங்கிணைப்பாளர்கள்'
-              : 'Coordinator, Co-Coordinators'}
-          </p>
 
-          {/* Sub-grid of active wings */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1.5 mt-2 pt-2 border-t border-amber-200/60 dark:border-amber-900/40 text-xs max-h-[110px] overflow-y-auto pr-1 scrollbar-thin">
-            {wingsBreakdown.length > 0 ? (
-              wingsBreakdown.map((w) => (
-                <div key={w.id} className="flex items-center justify-between gap-1.5 text-foreground/90 hover:bg-amber-100/40 dark:hover:bg-amber-900/20 px-1.5 py-0.5 rounded transition-colors">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0"
-                      style={{ backgroundColor: w.color || '#FFC72C' }}
-                    />
-                    <span className="truncate text-xs font-medium" title={locale === 'ta' && w.nameTa ? w.nameTa : w.name}>
-                      {locale === 'ta' && w.nameTa ? w.nameTa : w.name}
+          {/* Wings Admin Card Header */}
+          <div className="p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-100 dark:border-amber-900/40">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-3 h-3 rounded-full bg-[#FFC72C] shrink-0" />
+                <span className="font-bold text-amber-900 dark:text-amber-300 text-sm truncate">
+                  {locale === 'ta'
+                    ? `அணி நிர்வாகிகள் (${wingsBreakdown.length} அணிகள்)`
+                    : `Wings Administration (${wingsBreakdown.length} Wings)`}
+                </span>
+              </div>
+              <div className="font-extrabold text-amber-900 dark:text-amber-300 tabular-nums text-sm shrink-0 whitespace-nowrap">
+                {wingsCount.toLocaleString()}{' '}
+                <span className="text-xs font-semibold opacity-85">({wingsPercentage}%)</span>
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground mt-1 ml-5">
+              {locale === 'ta'
+                ? 'ஒருங்கிணைப்பாளர், இணை ஒருங்கிணைப்பாளர்கள்'
+                : 'Coordinator, Co-Coordinators'}
+            </p>
+
+            {/* Sub-grid of active wings */}
+            <div className="grid grid-cols-1 @[320px]:grid-cols-2 gap-x-3 gap-y-1.5 mt-2 pt-2 border-t border-amber-200/60 dark:border-amber-900/40 text-xs max-h-[120px] overflow-y-auto pr-1 main-scrollbar">
+              {wingsBreakdown.length > 0 ? (
+                wingsBreakdown.map((w) => (
+                  <div key={w.id} className="flex items-center justify-between gap-1.5 text-foreground/90 hover:bg-amber-100/40 dark:hover:bg-amber-900/20 px-1.5 py-0.5 rounded transition-colors">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: w.color || '#FFC72C' }}
+                      />
+                      <span className="truncate text-xs font-medium" title={locale === 'ta' && w.nameTa ? w.nameTa : w.name}>
+                        {locale === 'ta' && w.nameTa ? w.nameTa : w.name}
+                      </span>
+                    </div>
+                    <span className="font-bold tabular-nums text-xs shrink-0 text-amber-950 dark:text-amber-200">
+                      {w.count}
                     </span>
                   </div>
-                  <span className="font-bold tabular-nums text-xs shrink-0 text-amber-950 dark:text-amber-200">
-                    {w.count}
-                  </span>
+                ))
+              ) : (
+                <div className="col-span-2 text-xs text-muted-foreground text-center py-1">
+                  {locale === 'ta' ? 'அணி நிர்வாகிகள் இல்லை' : 'No wing cadres assigned'}
                 </div>
-              ))
-            ) : (
-              <div className="col-span-2 text-xs text-muted-foreground text-center py-1">
-                {locale === 'ta' ? 'அணி நிர்வாகிகள் இல்லை' : 'No wing cadres assigned'}
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </div>

@@ -2,16 +2,12 @@
 
 import React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { 
-  BarChart3, 
-  Calendar, 
-  Download, 
-  MapPin, 
-  LayoutGrid, 
-  Network, 
-  ChevronDown 
+import {
+  BarChart3,
+  Calendar,
+  Download,
+  ChevronDown,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,8 +21,6 @@ interface ReportsHeaderProps {
   onSelectDistrict: (id: string | null) => void;
   dateRange: { startDate: string; endDate: string; label: string };
   onSelectDateRange: (range: { startDate: string; endDate: string; label: string }) => void;
-  viewMode: 'grid' | 'flow';
-  onToggleViewMode: (mode: 'grid' | 'flow') => void;
   onExport: (format: 'xlsx' | 'csv') => void;
   isExporting?: boolean;
 }
@@ -37,8 +31,6 @@ export function ReportsHeader({
   onSelectDistrict,
   dateRange,
   onSelectDateRange,
-  viewMode,
-  onToggleViewMode,
   onExport,
   isExporting = false,
 }: ReportsHeaderProps) {
@@ -77,32 +69,6 @@ export function ReportsHeader({
 
       {/* Action Controls Toolbar */}
       <div className="flex flex-wrap items-center gap-2.5">
-        {/* View Mode Toggle: [ 📊 Grid | 🌐 Org Flow Map ] */}
-        <div className="bg-muted/70 p-1 rounded-lg border border-border/80 flex items-center gap-1">
-          <button
-            onClick={() => onToggleViewMode('grid')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-              viewMode === 'grid'
-                ? 'bg-white dark:bg-zinc-800 text-primary shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <LayoutGrid className="w-4 h-4" />
-            <span>{locale === 'ta' ? 'பகுப்பாய்வு கட்டம்' : 'Analytics Grid'}</span>
-          </button>
-          <button
-            onClick={() => onToggleViewMode('flow')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-              viewMode === 'flow'
-                ? 'bg-white dark:bg-zinc-800 text-primary shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <Network className="w-4 h-4" />
-            <span>{locale === 'ta' ? 'அமைப்பு வரைபடம்' : 'Org Flow Map'}</span>
-          </button>
-        </div>
-
         {/* District Selector Dropdown */}
         {/* <DropdownMenu>
           <DropdownMenuTrigger className="flex items-center gap-2 h-9 px-3.5 rounded-lg bg-white dark:bg-zinc-900 border border-border/80 text-xs sm:text-sm font-semibold shadow-xs hover:bg-muted/40 transition-colors cursor-pointer outline-none">

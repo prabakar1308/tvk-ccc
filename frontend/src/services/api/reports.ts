@@ -75,6 +75,11 @@ export interface ScopedKpiItem {
   deltaText?: string;
   icon: string;
   color: string;
+  breakdown?: {
+    male: number;
+    female: number;
+    thirdGender: number;
+  };
 }
 
 export interface WingOverviewItem {

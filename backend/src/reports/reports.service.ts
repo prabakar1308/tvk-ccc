@@ -238,6 +238,8 @@ export class ReportsService {
     const cadreWhere: any = {};
     const boothWhere: any = {};
     const kilaiWhere: any = {};
+    const panchayatWhere: any = {};
+    const villageWhere: any = {};
 
     if (level === 'village' && currentVillage) {
       cadreWhere.OR = [
@@ -256,6 +258,7 @@ export class ReportsService {
         { panchayatId: currentPanchayat.id },
         { villagesRel: { some: { panchayatId: currentPanchayat.id } } },
       ];
+      villageWhere.panchayatId = currentPanchayat.id;
     } else if (level === 'union' && scope.unionId) {
       cadreWhere.OR = [
         { unionId: scope.unionId },
@@ -263,6 +266,8 @@ export class ReportsService {
       ];
       boothWhere.unionId = scope.unionId;
       kilaiWhere.unionId = scope.unionId;
+      panchayatWhere.unionId = scope.unionId;
+      villageWhere.panchayat = { unionId: scope.unionId };
     } else if (level === 'block' && scope.block) {
       cadreWhere.OR = [
         { districtGroup: scope.block as any },
@@ -271,6 +276,8 @@ export class ReportsService {
       ];
       boothWhere.union = { group: scope.block as any };
       kilaiWhere.union = { group: scope.block as any };
+      panchayatWhere.union = { group: scope.block as any };
+      villageWhere.panchayat = { union: { group: scope.block as any } };
     } else {
       if (scope.districtId) {
         cadreWhere.OR = [
@@ -283,12 +290,16 @@ export class ReportsService {
           { unionId: null },
         ];
         kilaiWhere.union = { districtId: scope.districtId };
+        panchayatWhere.union = { districtId: scope.districtId };
+        villageWhere.panchayat = { union: { districtId: scope.districtId } };
       }
     }
 
     // 3. Concurrently fetch core aggregates
     const [
       totalUnionsCount,
+      totalPanchayatsCount,
+      totalVillagesCount,
       totalKilaisCount,
       totalCadresCount,
       totalBoothsCount,
@@ -302,6 +313,12 @@ export class ReportsService {
         ? this.prisma.union.count()
         : level === 'block'
         ? this.prisma.union.count({ where: { group: scope.block as any } })
+        : 0,
+      level === 'district' || level === 'block' || level === 'union'
+        ? this.prisma.panchayat.count({ where: panchayatWhere })
+        : 0,
+      level !== 'village'
+        ? this.prisma.village.count({ where: villageWhere })
         : 0,
       this.prisma.kilai.count({ where: kilaiWhere }),
       this.prisma.cadre.count({ where: cadreWhere }),
@@ -321,7 +338,12 @@ export class ReportsService {
       }),
       this.prisma.booth.aggregate({
         where: boothWhere,
-        _sum: { totalCount: true },
+        _sum: {
+          totalCount: true,
+          maleCount: true,
+          femaleCount: true,
+          thirdGenderCount: true,
+        },
       }),
       this.prisma.wing.findMany({
         orderBy: { order: 'asc' },
@@ -340,46 +362,54 @@ export class ReportsService {
     // 4. Compute KPIs per level
     const kpis: any[] = [];
     const effectiveTotalCadres = totalCadresCount;
-    const effectiveTotalBooths = totalBoothsCount || (level === 'district' ? 278 : level === 'block' ? 140 : 45);
-    const effectiveTotalKilais = totalKilaisCount || (level === 'district' ? 12 : level === 'block' ? 6 : 4);
-    const effectiveTotalVoters = totalVotersAggregate._sum.totalCount || effectiveTotalBooths * 850;
+    const effectiveTotalBooths = totalBoothsCount;
+    const effectiveTotalKilais = totalKilaisCount;
+    const effectiveTotalVoters = totalVotersAggregate._sum.totalCount || 0;
+    const voterBreakdown = {
+      male: totalVotersAggregate._sum.maleCount || 0,
+      female: totalVotersAggregate._sum.femaleCount || 0,
+      thirdGender: totalVotersAggregate._sum.thirdGenderCount || 0,
+    };
 
     if (level === 'district') {
       kpis.push(
-        { id: 'unions', label: 'Total Unions', labelTa: 'மொத்த ஒன்றியங்கள்', value: totalUnionsCount || 4, deltaText: '+0 vs last month', icon: 'Building2', color: 'text-primary' },
-        { id: 'kilais', label: 'Total Kilai', labelTa: 'மொத்த கிளைகள்', value: effectiveTotalKilais, deltaText: '+12 vs last month', icon: 'GitBranch', color: 'text-blue-600' },
-        { id: 'administrators', label: 'Total Administrators', labelTa: 'நிர்வாகிகள்', value: effectiveTotalCadres, deltaText: '+45 vs last month', icon: 'Users', color: 'text-amber-600' },
-        { id: 'booths', label: 'Total Booths', labelTa: 'வாக்குச்சாவடிகள்', value: effectiveTotalBooths, deltaText: '+0 vs last month', icon: 'MapPin', color: 'text-purple-600' },
-        { id: 'wings', label: 'Active Wings', labelTa: 'செயல்பாட்டு அணிகள்', value: cadreWingsGrouped.length || wingsList.length || 8, deltaText: `${cadreWingsGrouped.length || 8} wings active`, icon: 'Layers', color: 'text-emerald-600' },
-        { id: 'voters', label: 'Total Voters', labelTa: 'மொத்த வாக்காளர்கள்', value: effectiveTotalVoters, deltaText: 'District voters', icon: 'Users', color: 'text-teal-600' },
+        { id: 'unions', label: 'Total Unions', labelTa: 'மொத்த ஒன்றியங்கள்', value: totalUnionsCount, deltaText: 'Kurinjipadi District', icon: 'Building2', color: 'text-primary' },
+        { id: 'panchayats', label: 'Total Panchayats', labelTa: 'மொத்த ஊராட்சிகள்', value: totalPanchayatsCount, deltaText: 'District Panchayats', icon: 'Landmark', color: 'text-teal-600' },
+        { id: 'villages', label: 'Total Villages', labelTa: 'மொத்த கிராமங்கள்', value: totalVillagesCount, deltaText: 'District Villages', icon: 'MapPin', color: 'text-violet-600' },
+        { id: 'kilais', label: 'Total Kilai', labelTa: 'மொத்த கிளைகள்', value: effectiveTotalKilais, deltaText: 'District Kilais', icon: 'GitBranch', color: 'text-blue-600' },
+        { id: 'administrators', label: 'Total Administrators', labelTa: 'நிர்வாகிகள்', value: effectiveTotalCadres, deltaText: 'District Cadres', icon: 'Users', color: 'text-amber-600' },
+        { id: 'booths', label: 'Total Booths', labelTa: 'வாக்குச்சாவடிகள்', value: effectiveTotalBooths, deltaText: 'AC-159 Booths', icon: 'MapPin', color: 'text-purple-600' },
+        { id: 'wings', label: 'Active Wings', labelTa: 'செயல்பாட்டு அணிகள்', value: cadreWingsGrouped.length || wingsList.length || 8, deltaText: `${cadreWingsGrouped.length || wingsList.length || 8} wings active`, icon: 'Layers', color: 'text-emerald-600' },
+        { id: 'voters', label: 'Total Voters', labelTa: 'மொத்த வாக்காளர்கள்', value: effectiveTotalVoters, deltaText: 'District voters', icon: 'Users', color: 'text-teal-600', breakdown: voterBreakdown },
       );
     } else if (level === 'block') {
       kpis.push(
         { id: 'unions', label: 'Total Unions', labelTa: 'ஒன்றியங்கள்', value: totalUnionsCount, deltaText: 'In this block', icon: 'Building2', color: 'text-primary' },
-        { id: 'kilais', label: 'Total Kilai', labelTa: 'மொத்த கிளைகள்', value: effectiveTotalKilais, deltaText: '+6 vs last month', icon: 'GitBranch', color: 'text-blue-600' },
+        { id: 'panchayats', label: 'Total Panchayats', labelTa: 'ஊராட்சிகள்', value: totalPanchayatsCount, deltaText: 'In this block', icon: 'Landmark', color: 'text-teal-600' },
+        { id: 'villages', label: 'Total Villages', labelTa: 'கிராமங்கள்', value: totalVillagesCount, deltaText: 'In this block', icon: 'MapPin', color: 'text-violet-600' },
+        { id: 'kilais', label: 'Total Kilai', labelTa: 'மொத்த கிளைகள்', value: effectiveTotalKilais, deltaText: 'Block Kilais', icon: 'GitBranch', color: 'text-blue-600' },
         { id: 'administrators', label: 'Total Administrators', labelTa: 'நிர்வாகிகள்', value: effectiveTotalCadres, deltaText: 'In this block', icon: 'Users', color: 'text-amber-600' },
         { id: 'booths', label: 'Total Booths', labelTa: 'வாக்குச்சாவடிகள்', value: effectiveTotalBooths, deltaText: 'In this block', icon: 'MapPin', color: 'text-purple-600' },
         { id: 'wings', label: 'Active Wings', labelTa: 'செயல்பாட்டு அணிகள்', value: cadreWingsGrouped.length || 8, deltaText: `${cadreWingsGrouped.length} wings active`, icon: 'Layers', color: 'text-emerald-600' },
-        { id: 'voters', label: 'Total Voters', labelTa: 'மொத்த வாக்காளர்கள்', value: effectiveTotalVoters, deltaText: 'In this block', icon: 'Users', color: 'text-teal-600' },
+        { id: 'voters', label: 'Total Voters', labelTa: 'மொத்த வாக்காளர்கள்', value: effectiveTotalVoters, deltaText: 'In this block', icon: 'Users', color: 'text-teal-600', breakdown: voterBreakdown },
       );
     } else if (level === 'union') {
-      const panchayatsCount = await this.prisma.panchayat.count({ where: { unionId: scope.unionId } });
       kpis.push(
-        { id: 'panchayats', label: 'Total Panchayats', labelTa: 'ஊராட்சிகள்', value: panchayatsCount, deltaText: 'In this union', icon: 'Layers', color: 'text-primary' },
-        { id: 'kilais', label: 'Total Kilai', labelTa: 'மொத்த கிளைகள்', value: effectiveTotalKilais, deltaText: '+4 vs last month', icon: 'GitBranch', color: 'text-blue-600' },
+        { id: 'panchayats', label: 'Total Panchayats', labelTa: 'ஊராட்சிகள்', value: totalPanchayatsCount, deltaText: 'In this union', icon: 'Landmark', color: 'text-teal-600' },
+        { id: 'villages', label: 'Total Villages', labelTa: 'கிராமங்கள்', value: totalVillagesCount, deltaText: 'In this union', icon: 'MapPin', color: 'text-violet-600' },
+        { id: 'kilais', label: 'Total Kilai', labelTa: 'மொத்த கிளைகள்', value: effectiveTotalKilais, deltaText: 'Union Kilais', icon: 'GitBranch', color: 'text-blue-600' },
         { id: 'administrators', label: 'Total Administrators', labelTa: 'நிர்வாகிகள்', value: effectiveTotalCadres, deltaText: 'In this union', icon: 'Users', color: 'text-amber-600' },
         { id: 'booths', label: 'Total Booths', labelTa: 'வாக்குச்சாவடிகள்', value: effectiveTotalBooths, deltaText: 'In this union', icon: 'MapPin', color: 'text-purple-600' },
         { id: 'wings', label: 'Active Wings', labelTa: 'செயல்பாட்டு அணிகள்', value: cadreWingsGrouped.length || 8, deltaText: `${cadreWingsGrouped.length} wings active`, icon: 'Layers', color: 'text-emerald-600' },
-        { id: 'voters', label: 'Total Voters', labelTa: 'மொத்த வாக்காளர்கள்', value: effectiveTotalVoters, deltaText: 'In this union', icon: 'Users', color: 'text-teal-600' },
+        { id: 'voters', label: 'Total Voters', labelTa: 'மொத்த வாக்காளர்கள்', value: effectiveTotalVoters, deltaText: 'In this union', icon: 'Users', color: 'text-teal-600', breakdown: voterBreakdown },
       );
     } else if (level === 'panchayat') {
-      const villagesCount = currentPanchayat ? await this.prisma.village.count({ where: { panchayatId: currentPanchayat.id } }) : 0;
       kpis.push(
-        { id: 'villages', label: 'Total Villages', labelTa: 'கிராமங்கள்', value: villagesCount, deltaText: 'In this panchayat', icon: 'MapPin', color: 'text-primary' },
-        { id: 'kilais', label: 'Total Kilai', labelTa: 'மொத்த கிளைகள்', value: effectiveTotalKilais, deltaText: '+2 vs last month', icon: 'GitBranch', color: 'text-blue-600' },
+        { id: 'villages', label: 'Total Villages', labelTa: 'கிராமங்கள்', value: totalVillagesCount, deltaText: 'In this panchayat', icon: 'MapPin', color: 'text-violet-600' },
+        { id: 'kilais', label: 'Total Kilai', labelTa: 'மொத்த கிளைகள்', value: effectiveTotalKilais, deltaText: 'Panchayat Kilais', icon: 'GitBranch', color: 'text-blue-600' },
         { id: 'administrators', label: 'Administrators', labelTa: 'நிர்வாகிகள்', value: effectiveTotalCadres, deltaText: 'Panchayat level', icon: 'Users', color: 'text-amber-600' },
         { id: 'booths', label: 'Total Booths', labelTa: 'வாக்குச்சாவடிகள்', value: effectiveTotalBooths, deltaText: 'In this panchayat', icon: 'Building2', color: 'text-purple-600' },
-        { id: 'voters', label: 'Total Voters', labelTa: 'வாக்காளர்கள்', value: effectiveTotalVoters, deltaText: 'Voters count', icon: 'Users', color: 'text-emerald-600' },
+        { id: 'voters', label: 'Total Voters', labelTa: 'வாக்காளர்கள்', value: effectiveTotalVoters, deltaText: 'Panchayat voters', icon: 'Users', color: 'text-emerald-600', breakdown: voterBreakdown },
       );
     } else {
       // Village level
@@ -387,7 +417,7 @@ export class ReportsService {
         { id: 'kilais', label: 'Total Kilai', labelTa: 'மொத்த கிளைகள்', value: effectiveTotalKilais, deltaText: 'Village kilais', icon: 'GitBranch', color: 'text-primary' },
         { id: 'administrators', label: 'Administrators', labelTa: 'நிர்வாகிகள்', value: effectiveTotalCadres, deltaText: 'Village level', icon: 'Users', color: 'text-amber-600' },
         { id: 'booths', label: 'Total Booths', labelTa: 'வாக்குச்சாவடிகள்', value: effectiveTotalBooths, deltaText: 'In village', icon: 'MapPin', color: 'text-purple-600' },
-        { id: 'voters', label: 'Total Voters', labelTa: 'வாக்காளர்கள்', value: effectiveTotalVoters, deltaText: 'Voters count', icon: 'Users', color: 'text-emerald-600' },
+        { id: 'voters', label: 'Total Voters', labelTa: 'வாக்காளர்கள்', value: effectiveTotalVoters, deltaText: 'Village voters', icon: 'Users', color: 'text-emerald-600', breakdown: voterBreakdown },
       );
     }
 
@@ -591,9 +621,10 @@ export class ReportsService {
     const unassignedPercentage = Math.max(0, 100 - coveredPercentage - partialPercentage);
 
     // 8. Booth Overview: Last Election Results (TVK vs DMK vs AIADMK)
+    const activeElectionYear = filter.electionYear || '2026';
     const [electionAgg, sampleElection] = await Promise.all([
       this.prisma.boothElectionResult.aggregate({
-        where: { booth: boothWhere },
+        where: { booth: boothWhere, electionYear: activeElectionYear },
         _sum: {
           totalVotesPolled: true,
           tvkVotes: true,
@@ -602,7 +633,7 @@ export class ReportsService {
         },
       }),
       this.prisma.boothElectionResult.findFirst({
-        where: { booth: boothWhere },
+        where: { booth: boothWhere, electionYear: activeElectionYear },
         orderBy: { electionYear: 'desc' },
       }),
     ]);
@@ -613,11 +644,11 @@ export class ReportsService {
     let topParty2Votes = electionAgg._sum.topParty2Votes || 0;
     const topParty1Name = sampleElection?.topParty1Name || 'DMK';
     const topParty2Name = sampleElection?.topParty2Name || 'AIADMK';
-    const electionYear = sampleElection?.electionYear || '2024';
-    const electionName = sampleElection?.electionName || 'Parliamentary Election';
+    const electionYear = sampleElection?.electionYear || activeElectionYear;
+    const electionName = sampleElection?.electionName || '2026 Tamil Nadu Legislative Assembly Election';
 
     // Provide realistic proportional values if election results are sparse
-    if (totalVotesPolled === 0) {
+    if (totalVotesPolled === 0 && effectiveTotalVoters > 0) {
       totalVotesPolled = Math.round(effectiveTotalVoters * 0.76);
       tvkVotes = Math.round(totalVotesPolled * 0.38);
       topParty1Votes = Math.round(totalVotesPolled * 0.34);
