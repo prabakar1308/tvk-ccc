@@ -53,6 +53,11 @@ export class ReportFilterDto {
   @IsString()
   endDate?: string;
 
+  @ApiPropertyOptional({ description: 'Election Year (e.g. 2026, 2024)' })
+  @IsOptional()
+  @IsString()
+  electionYear?: string;
+
   @ApiPropertyOptional({ description: 'Search term' })
   @IsOptional()
   @IsString()

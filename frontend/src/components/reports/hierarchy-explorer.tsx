@@ -152,7 +152,7 @@ export function HierarchyExplorer({
   // Collapsed Sidebar Rail
   if (isCollapsed) {
     return (
-      <div className="w-12 shrink-0 bg-white dark:bg-zinc-900 border border-border/70 rounded-xl p-2 shadow-xs flex flex-col items-center justify-between h-[700px] transition-all">
+      <div className="w-12 shrink-0 bg-white dark:bg-zinc-900 border border-border/70 rounded-xl p-2 shadow-xs flex flex-col items-center justify-between h-[420px] lg:h-full transition-all">
         <button
           onClick={onToggleCollapse}
           title="Expand Hierarchy Explorer"
@@ -183,7 +183,7 @@ export function HierarchyExplorer({
 
   // Expanded Sidebar Tree
   return (
-    <div className="w-full lg:w-72 xl:w-80 2xl:w-88 shrink-0 bg-white dark:bg-zinc-900 border border-border/70 rounded-xl p-3.5 shadow-xs flex flex-col h-[700px] transition-all">
+    <div className="w-full lg:w-72 xl:w-80 2xl:w-88 shrink-0 bg-white dark:bg-zinc-900 border border-border/70 rounded-xl p-3.5 shadow-xs flex flex-col h-[420px] lg:h-full transition-all">
       {/* Title & Actions */}
       <div className="flex items-center justify-between pb-2.5 border-b border-border/50">
         <h2 className="text-sm sm:text-base font-heading font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
@@ -230,7 +230,7 @@ export function HierarchyExplorer({
       </div>
 
       {/* Scrollable Tree View */}
-      <div className="flex-1 overflow-y-auto space-y-1 pr-1 custom-scrollbar text-xs sm:text-sm">
+      <div className="flex-1 overflow-y-auto space-y-1 pr-1 main-scrollbar text-xs sm:text-sm">
         {isLoading ? (
           <div className="space-y-2 py-4">
             <div className="h-6 bg-muted/60 animate-pulse rounded-md" />

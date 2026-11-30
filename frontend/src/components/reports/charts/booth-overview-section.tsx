@@ -119,62 +119,62 @@ export function BoothOverviewSection({
   return (
     <div className={`grid gap-4 ${
       isCollapsed 
-        ? 'grid-cols-1 lg:grid-cols-2' 
+        ? 'grid-cols-1 xl:grid-cols-2' 
         : 'grid-cols-1 2xl:grid-cols-2'
     }`}>
       {/* 1. BOOTH AGENT COVERAGE CARD */}
-      <Card className="border-border/60 shadow-xs rounded-xl bg-white dark:bg-zinc-900">
-        <CardContent className="p-4 sm:p-5 flex flex-col justify-between h-full">
-          <div className="flex items-center justify-between pb-3 border-b border-border/40">
-            <div>
+      <Card className="py-0 gap-0 border-border/60 shadow-xs rounded-xl bg-white dark:bg-zinc-900">
+        <CardContent className="@container p-4 sm:p-5 flex flex-col justify-between h-full">
+          <div className="flex items-start justify-between gap-3 pb-3 border-b border-border/40">
+            <div className="min-w-0">
               <h3 className="text-base sm:text-lg font-heading font-bold text-foreground flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-emerald-600" />
-                <span>{locale === 'ta' ? 'வாக்குச்சாவடி முகவர் பரவல்' : 'Booth Agent Coverage'}</span>
-                <Info className="w-4 h-4 text-muted-foreground/70" />
+                <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
+                <span className="truncate">{locale === 'ta' ? 'வாக்குச்சாவடி முகவர் பரவல்' : 'Booth Agent Coverage'}</span>
+                <Info className="w-4 h-4 text-muted-foreground/70 shrink-0" />
               </h3>
-              <p className="text-xs sm:text-sm text-muted-foreground">
+              <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
                 {locale === 'ta' ? 'வாக்குச்சாவடி அளவிலான முகவர் நியமன நிலை' : 'Agent presence and verification status'}
               </p>
             </div>
-            <div className="px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-extrabold text-xs sm:text-sm border border-emerald-200/50">
+            <div className="px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-extrabold text-xs sm:text-sm border border-emerald-200/50 shrink-0 whitespace-nowrap">
               {coveredPct}% {locale === 'ta' ? 'நிறைவு' : 'Ready'}
             </div>
           </div>
 
-          <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 flex-1">
+          <div className="pt-4 flex flex-col @[460px]:flex-row items-center justify-between gap-4 flex-1">
             {/* Donut Visual */}
-            <div className="w-full sm:w-[45%] h-[190px] shrink-0 flex items-center justify-center">
-              <EChartsWrapper option={coverageOption} height={190} loading={isLoading} />
+            <div className="w-full @[460px]:w-[42%] h-[185px] shrink-0 flex items-center justify-center">
+              <EChartsWrapper option={coverageOption} height={185} loading={isLoading} />
             </div>
 
             {/* Breakdown Metrics */}
-            <div className="w-full sm:w-[55%] space-y-2.5 text-sm">
-              <div className="flex items-center justify-between text-foreground p-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-100/60">
-                <span className="flex items-center gap-2 text-emerald-900 dark:text-emerald-300">
+            <div className="w-full @[460px]:w-[58%] min-w-0 space-y-2.5 text-sm">
+              <div className="flex items-center justify-between gap-2 text-foreground p-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-100/60">
+                <span className="flex items-center gap-2 text-emerald-900 dark:text-emerald-300 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
-                  <span className="font-semibold text-sm">{locale === 'ta' ? 'அமைக்கப்பட்டவை' : 'Fully Covered'}</span>
+                  <span className="font-semibold text-sm truncate">{locale === 'ta' ? 'அமைக்கப்பட்டவை' : 'Fully Covered'}</span>
                 </span>
-                <span className="font-extrabold tabular-nums text-sm sm:text-base text-emerald-700 dark:text-emerald-300">
+                <span className="font-extrabold tabular-nums text-sm sm:text-base text-emerald-700 dark:text-emerald-300 shrink-0 whitespace-nowrap">
                   {coveredCount} <span className="text-xs font-semibold opacity-85">({coveredPct}%)</span>
                 </span>
               </div>
 
-              <div className="flex items-center justify-between text-foreground p-2.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-100/60">
-                <span className="flex items-center gap-2 text-amber-900 dark:text-amber-300">
+              <div className="flex items-center justify-between gap-2 text-foreground p-2.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-100/60">
+                <span className="flex items-center gap-2 text-amber-900 dark:text-amber-300 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
-                  <span className="font-semibold text-sm">{locale === 'ta' ? 'பகுதி அளவு (1 முகவர்)' : 'Partial (1 Agent)'}</span>
+                  <span className="font-semibold text-sm truncate">{locale === 'ta' ? 'பகுதி அளவு (1 முகவர்)' : 'Partial (1 Agent)'}</span>
                 </span>
-                <span className="font-extrabold tabular-nums text-sm sm:text-base text-amber-700 dark:text-amber-300">
+                <span className="font-extrabold tabular-nums text-sm sm:text-base text-amber-700 dark:text-amber-300 shrink-0 whitespace-nowrap">
                   {partialCount} <span className="text-xs font-semibold opacity-85">({partialPct}%)</span>
                 </span>
               </div>
 
-              <div className="flex items-center justify-between text-foreground p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/50 border border-border/40">
-                <span className="flex items-center gap-2 text-slate-700 dark:text-zinc-300">
+              <div className="flex items-center justify-between gap-2 text-foreground p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/50 border border-border/40">
+                <span className="flex items-center gap-2 text-slate-700 dark:text-zinc-300 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0" />
-                  <span className="font-semibold text-sm">{locale === 'ta' ? 'அமைக்கப்படாதவை' : 'Unassigned'}</span>
+                  <span className="font-semibold text-sm truncate">{locale === 'ta' ? 'அமைக்கப்படாதவை' : 'Unassigned'}</span>
                 </span>
-                <span className="font-extrabold tabular-nums text-sm sm:text-base text-slate-600 dark:text-zinc-400">
+                <span className="font-extrabold tabular-nums text-sm sm:text-base text-slate-600 dark:text-zinc-400 shrink-0 whitespace-nowrap">
                   {unassignedCount} <span className="text-xs font-semibold opacity-85">({unassignedPct}%)</span>
                 </span>
               </div>
@@ -184,27 +184,27 @@ export function BoothOverviewSection({
       </Card>
 
       {/* 2. LAST ELECTION RESULTS COMPARISON (TVK VS 2 PARTIES) */}
-      <Card className="border-border/60 shadow-xs rounded-xl bg-white dark:bg-zinc-900">
+      <Card className="py-0 gap-0 border-border/60 shadow-xs rounded-xl bg-white dark:bg-zinc-900">
         <CardContent className="p-4 sm:p-5 flex flex-col justify-between h-full">
-          <div className="flex items-center justify-between pb-3 border-b border-border/40">
-            <div>
+          <div className="flex items-start justify-between gap-3 pb-3 border-b border-border/40">
+            <div className="min-w-0">
               <h3 className="text-base sm:text-lg font-heading font-bold text-foreground flex items-center gap-2">
-                <Vote className="w-5 h-5 text-primary" />
-                <span>{locale === 'ta' ? 'கடைசி தேர்தல் முடிவுகள் ஒப்பீடு' : 'Last Election Results Comparison'}</span>
-                <Info className="w-4 h-4 text-muted-foreground/70" />
+                <Vote className="w-5 h-5 text-primary shrink-0" />
+                <span className="truncate">{locale === 'ta' ? 'கடைசி தேர்தல் முடிவுகள் ஒப்பீடு' : 'Last Election Results Comparison'}</span>
+                <Info className="w-4 h-4 text-muted-foreground/70 shrink-0" />
               </h3>
-              <p className="text-xs sm:text-sm text-muted-foreground">
+              <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
                 {locale === 'ta' 
                   ? `தவெக மற்றும் பிற 2 கட்சிகள் வாக்கு வங்கி • ${electionYear}` 
                   : `TVK vs other 2 parties performance • ${electionYear} ${electionName}`}
               </p>
             </div>
-            <div className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 ${
+            <div className={`px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
               isTVKLead
                 ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-300/50'
                 : 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300'
             }`}>
-              {isTVKLead ? <Trophy className="w-4 h-4 text-amber-600" /> : <Award className="w-4 h-4" />}
+              {isTVKLead ? <Trophy className="w-4 h-4 text-amber-600 shrink-0" /> : <Award className="w-4 h-4 shrink-0" />}
               <span>{isTVKLead ? (locale === 'ta' ? 'தவெக முன்னிலை' : 'TVK Lead') : (locale === 'ta' ? 'பின்புலம்' : 'Close Contest')}</span>
             </div>
           </div>
@@ -276,7 +276,7 @@ export function BoothOverviewSection({
             </div>
 
             {/* Bottom Lead & Margin Footnote */}
-            <div className="flex items-center justify-between p-3 rounded-xl bg-muted/40 border border-border/50 text-xs sm:text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-muted/40 border border-border/50 text-xs sm:text-sm">
               <span className="text-muted-foreground">
                 {locale === 'ta' ? 'பதிவான வாக்குகள்:' : 'Total Votes Polled:'}{' '}
                 <b className="text-foreground font-bold">{totalVotes.toLocaleString()}</b>
