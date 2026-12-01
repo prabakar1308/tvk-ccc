@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Outfit, Roboto_Mono } from "next/font/google";
+import { Inter, Outfit, Roboto_Mono, Noto_Sans_Tamil } from "next/font/google";
 import "../globals.css";
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
@@ -24,6 +24,12 @@ const outfit = Outfit({
 const robotoMono = Roboto_Mono({
   variable: "--font-mono",
   subsets: ["latin"],
+});
+
+const notoSansTamil = Noto_Sans_Tamil({
+  variable: "--font-tamil",
+  subsets: ["tamil"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
 export const viewport: Viewport = {
@@ -66,7 +72,7 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      className={`${inter.variable} ${outfit.variable} ${robotoMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${outfit.variable} ${robotoMono.variable} ${notoSansTamil.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">

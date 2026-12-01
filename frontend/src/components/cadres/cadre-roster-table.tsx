@@ -9,16 +9,14 @@ import {
   Phone, 
   Eye, 
   EyeOff, 
-  Edit2, 
-  Trash2, 
   CreditCard, 
   ShieldCheck, 
   UserCheck, 
   Users,
   Building2,
-  ArrowLeftRight,
   GripVertical,
-  CheckCircle2
+  CheckCircle2,
+  FileText
 } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { Button } from '@/components/ui/button';
@@ -35,6 +33,8 @@ import {
   isMultiMemberRole,
 } from '@/lib/name-translations';
 import { printCadreRosterPdf, formatAadhaar, formatPhone } from '@/lib/cadre-print';
+import { KilaiApplicationPrintDialog } from '@/components/kilai-application-print-dialog';
+import { CadreActionsMenu } from '@/components/cadres/cadre-actions-menu';
 import { useReorderCadrePositions, useSwapCadres } from '@/hooks/use-cadres';
 import { CadreDragSwapDialog } from '@/components/cadre-drag-swap-dialog';
 import { cn } from '@/lib/utils';
@@ -100,6 +100,10 @@ export function CadreRosterTable({
   const [swapConfirmation, setSwapConfirmation] = useState<{ cadreA: any; cadreB: any } | null>(null);
   const [isSwapping, setIsSwapping] = useState(false);
   const [reorderSuccessMsg, setReorderSuccessMsg] = useState<string | null>(null);
+  const [applicationPrintState, setApplicationPrintState] = useState<{
+    isOpen: boolean;
+    cadres: any[];
+  }>({ isOpen: false, cadres: [] });
 
   const reorderMutation = useReorderCadrePositions();
   const swapMutation = useSwapCadres();
@@ -421,6 +425,28 @@ export function CadreRosterTable({
             <span>{locale === 'ta' ? 'PDF அச்சிடு' : 'Print PDF'}</span>
           </Button>
 
+          {/* Batch Kilai Application Forms (2026) Button */}
+          {!isUnion && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                const listToPrint = filteredCadres.length > 0 ? filteredCadres : localCadres;
+                setApplicationPrintState({ isOpen: true, cadres: listToPrint });
+              }}
+              disabled={cadres.length === 0}
+              className="h-9 px-3.5 rounded-xl text-xs font-bold border-[#8F0A1B]/30 text-[#8F0A1B] hover:bg-[#8F0A1B]/5 shadow-xs transition-transform active:scale-95 shrink-0"
+              title={
+                locale === 'ta'
+                  ? 'கிளைக் கழக விண்ணப்பப் படிவங்கள் (2026) அச்சிடு'
+                  : 'Print Kilai Application Forms (2026)'
+              }
+            >
+              <FileText className="w-3.5 h-3.5 mr-1.5" />
+              <span>{locale === 'ta' ? 'விண்ணப்பப் படிவங்கள்' : 'Application Forms'}</span>
+            </Button>
+          )}
+
           {/* View Mode Toggle: Desktop only (Table view is only applicable for desktop) */}
           <div className="hidden lg:flex items-center bg-zinc-100 dark:bg-zinc-800 rounded-xl p-1 border border-zinc-200 dark:border-zinc-700 shrink-0">
             <button
@@ -710,54 +736,20 @@ export function CadreRosterTable({
                     {/* Actions Column */}
                     {showActions && (
                       <TableCell className="py-3.5 text-right pr-4">
-                        <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-                          {onView && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => onView(cadre)}
-                              className="h-8 w-8 text-zinc-500 hover:text-primary hover:bg-primary/10 rounded-lg"
-                              title={locale === 'ta' ? 'விவரங்களை காண்க' : 'View Details'}
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                            </Button>
-                          )}
-                          {onMoveSwap && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onMoveSwap(cadre);
-                              }}
-                              className="h-8 w-8 text-zinc-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 rounded-lg"
-                              title={locale === 'ta' ? 'பணி மாறுதல் / பதவி பரிமாற்றம்' : 'Move / Swap Role'}
-                            >
-                              <ArrowLeftRight className="w-3.5 h-3.5" />
-                            </Button>
-                          )}
-                          {onEdit && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => onEdit(e, cadre)}
-                              className="h-8 w-8 text-zinc-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg"
-                              title={locale === 'ta' ? 'திருத்து' : 'Edit'}
-                            >
-                              <Edit2 className="w-3.5 h-3.5" />
-                            </Button>
-                          )}
-                          {onDelete && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => onDelete(e, cadre.id)}
-                              className="h-8 w-8 text-zinc-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg"
-                              title={locale === 'ta' ? 'நீக்கு' : 'Delete'}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </Button>
-                          )}
+                        <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
+                          <CadreActionsMenu
+                            cadre={cadre}
+                            variant="table"
+                            onView={onView}
+                            onPrintApplication={
+                              !isUnion
+                                ? (c) => setApplicationPrintState({ isOpen: true, cadres: [c] })
+                                : undefined
+                            }
+                            onMoveSwap={onMoveSwap}
+                            onEdit={onEdit}
+                            onDelete={onDelete}
+                          />
                         </div>
                       </TableCell>
                     )}
@@ -795,6 +787,11 @@ export function CadreRosterTable({
                 onDrop={(e) => handleDrop(e, cadre)}
                 onDragEnd={handleDragEnd}
                 onView={(c) => onView && onView(c)}
+                onPrintApplication={
+                  !isUnion
+                    ? (c) => setApplicationPrintState({ isOpen: true, cadres: [c] })
+                    : undefined
+                }
                 onEdit={(e, c) => onEdit && onEdit(e, c)}
                 onDelete={(e, id) => onDelete && onDelete(e, id)}
                 onMoveSwap={(e, c) => onMoveSwap && onMoveSwap(c)}
@@ -813,6 +810,21 @@ export function CadreRosterTable({
         cadreB={swapConfirmation?.cadreB}
         onConfirm={handleConfirmSwap}
         isLoading={isSwapping}
+      />
+
+      {/* Kilai Application Form (2026) Pre-Print Dialog */}
+      <KilaiApplicationPrintDialog
+        isOpen={applicationPrintState.isOpen}
+        onOpenChange={(open) => {
+          setApplicationPrintState((prev) => ({ ...prev, isOpen: open }));
+        }}
+        cadres={applicationPrintState.cadres}
+        context={{
+          districtName,
+          unionName: unionName || unitName,
+          panchayatName: panchayatName !== '-' ? panchayatName : undefined,
+          kilaiName,
+        }}
       />
     </div>
   );
