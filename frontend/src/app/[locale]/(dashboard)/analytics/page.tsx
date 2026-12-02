@@ -24,10 +24,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Calendar, GitBranch, LayoutGrid, Search } from 'lucide-react';
+import { Calendar, ChevronDown, GitBranch, LayoutGrid, Search } from 'lucide-react';
 import { JourneyHeroBanner } from '@/components/journey/JourneyHeroBanner';
 import { YearNavigationBar } from '@/components/journey/YearNavigationBar';
-import { YearlyStatsStrip } from '@/components/journey/YearlyStatsStrip';
 import { EventTimeline } from '@/components/journey/EventTimeline';
 import { JourneyGallery } from '@/components/journey/JourneyGallery';
 import { EventDetailsDialog } from '@/components/journey/EventDetailsDialog';
@@ -63,6 +62,7 @@ export default function OurJourneyPage() {
       : currentYear,
   );
   const [viewMode, setViewMode] = useState<'timeline' | 'gallery'>('timeline');
+  const [isJourneySectionOpen, setIsJourneySectionOpen] = useState(true);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
@@ -147,19 +147,17 @@ export default function OurJourneyPage() {
   };
 
   return (
-    <div className="w-full max-w-full overflow-x-hidden space-y-5 pb-10 animate-in fade-in slide-in-from-bottom-3 duration-500 fill-mode-both">
+    <div className="w-full max-w-full overflow-x-hidden space-y-3.5 pb-10 animate-in fade-in slide-in-from-bottom-3 duration-500 fill-mode-both">
       {/* 1. Hero Banner */}
       <JourneyHeroBanner />
 
-      {/* 2. Year-wise Navigation Bar */}
+      {/* 2. Merged Year-wise Navigation & At a Glance Stats */}
       <YearNavigationBar
         years={years}
         selectedYear={selectedYear}
+        summary={activeYearSummary}
         onSelectYear={handleSelectYear}
       />
-
-      {/* 3. Yearly Statistics Strip */}
-      <YearlyStatsStrip year={selectedYear} summary={activeYearSummary} />
 
       {/* 4. Main Two-Column Content */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -175,93 +173,119 @@ export default function OurJourneyPage() {
                 <h2 className="text-lg sm:text-xl font-heading font-bold text-slate-800 dark:text-zinc-100">
                   {t('sectionTitle', { year: selectedYear })}
                 </h2>
-                <Badge
+                {/* <Badge
                   variant="secondary"
                   className="bg-amber-50 text-amber-800 border border-amber-200/80 text-xs font-semibold"
                 >
                   {t('eventsCount', { count: activeYearSummary?.eventCount ?? 0 })} |{' '}
                   {t('dateSpan', { year: selectedYear })}
-                </Badge>
+                </Badge> */}
               </div>
 
-              {/* Timeline / Gallery Switcher */}
-              <div className="inline-flex rounded-lg border border-amber-200/80 bg-amber-50/50 p-1 self-start sm:self-auto">
+              {/* Timeline / Gallery Switcher + Collapse Toggle */}
+              <div className="flex items-center gap-2 self-start sm:self-auto">
+                <div className="inline-flex rounded-lg border border-amber-200/80 bg-amber-50/50 p-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setViewMode('timeline');
+                      setIsJourneySectionOpen(true);
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${
+                      viewMode === 'timeline'
+                        ? 'bg-amber-600 text-white shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <GitBranch className="w-3.5 h-3.5" />
+                    {t('timelineView')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setViewMode('gallery');
+                      setIsJourneySectionOpen(true);
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${
+                      viewMode === 'gallery'
+                        ? 'bg-amber-600 text-white shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                    {t('galleryView')}
+                  </button>
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => setViewMode('timeline')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${
-                    viewMode === 'timeline'
-                      ? 'bg-amber-600 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  onClick={() => setIsJourneySectionOpen((prev) => !prev)}
+                  aria-expanded={isJourneySectionOpen}
+                  aria-label="Toggle Our Journey Section"
+                  className="h-8 w-8 rounded-lg border border-amber-200/80 bg-white hover:bg-amber-50 flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 >
-                  <GitBranch className="w-3.5 h-3.5" />
-                  {t('timelineView')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('gallery')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${
-                    viewMode === 'gallery'
-                      ? 'bg-amber-600 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <LayoutGrid className="w-3.5 h-3.5" />
-                  {t('galleryView')}
+                  <ChevronDown
+                    className={`w-4 h-4 text-amber-700 transition-transform duration-200 ${
+                      isJourneySectionOpen ? 'rotate-180' : ''
+                    }`}
+                  />
                 </button>
               </div>
             </div>
 
-            {/* Search & Filters */}
-            <div className="flex flex-col sm:flex-row gap-2.5">
-              <div className="relative flex-1">
-                <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-                <Input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder={t('searchPlaceholder')}
-                  className="pl-9 h-9 text-sm"
-                />
-              </div>
-              <Select value={categoryFilter} onValueChange={(v) => v && setCategoryFilter(v)}>
-                <SelectTrigger className="sm:w-[190px] h-9 text-xs">
-                  <SelectValue placeholder={t('allCategories')}>
-                    {categoryFilter === 'ALL'
-                      ? t('allCategories')
-                      : t(`categories.${categoryFilter}`)}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">{t('allCategories')}</SelectItem>
-                  {CATEGORIES.map((cat) => (
-                    <SelectItem key={cat} value={cat}>
-                      {t(`categories.${cat}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {isSuperAdmin && (
-                <Select value={statusFilter} onValueChange={(v) => v && setStatusFilter(v)}>
-                  <SelectTrigger className="sm:w-[150px] h-9 text-xs">
-                    <SelectValue placeholder={t('allStatuses')}>
-                      {statusFilter === 'ALL'
-                        ? t('allStatuses')
-                        : t(`statuses.${statusFilter}`)}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="ALL">{t('allStatuses')}</SelectItem>
-                    <SelectItem value="PUBLISHED">{t('statuses.PUBLISHED')}</SelectItem>
-                    <SelectItem value="DRAFT">{t('statuses.DRAFT')}</SelectItem>
-                    <SelectItem value="ARCHIVED">{t('statuses.ARCHIVED')}</SelectItem>
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
+            {isJourneySectionOpen && (
+              <>
+                {/* Search & Filters */}
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <div className="relative flex-1">
+                    <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Input
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder={t('searchPlaceholder')}
+                      className="pl-9 h-9 text-sm"
+                    />
+                  </div>
+                  <Select value={categoryFilter} onValueChange={(v) => v && setCategoryFilter(v)}>
+                    <SelectTrigger className="sm:w-[190px] h-9 text-xs">
+                      <SelectValue placeholder={t('allCategories')}>
+                        {categoryFilter === 'ALL'
+                          ? t('allCategories')
+                          : t(`categories.${categoryFilter}`)}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ALL">{t('allCategories')}</SelectItem>
+                      {CATEGORIES.map((cat) => (
+                        <SelectItem key={cat} value={cat}>
+                          {t(`categories.${cat}`)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {isSuperAdmin && (
+                    <Select value={statusFilter} onValueChange={(v) => v && setStatusFilter(v)}>
+                      <SelectTrigger className="sm:w-[150px] h-9 text-xs">
+                        <SelectValue placeholder={t('allStatuses')}>
+                          {statusFilter === 'ALL'
+                            ? t('allStatuses')
+                            : t(`statuses.${statusFilter}`)}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ALL">{t('allStatuses')}</SelectItem>
+                        <SelectItem value="PUBLISHED">{t('statuses.PUBLISHED')}</SelectItem>
+                        <SelectItem value="DRAFT">{t('statuses.DRAFT')}</SelectItem>
+                        <SelectItem value="ARCHIVED">{t('statuses.ARCHIVED')}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+              </>
+            )}
           </div>
 
-          {/* Content Area */}
+          {/* Content Area (Milestones always visible) */}
           {isLoading ? (
             <div className="space-y-4">
               {[1, 2, 3].map((i) => (

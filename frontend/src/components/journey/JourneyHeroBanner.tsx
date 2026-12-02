@@ -7,7 +7,7 @@ export function JourneyHeroBanner() {
   const t = useTranslations('Journey');
 
   return (
-    <section className="relative w-full h-[145px] sm:h-[175px] lg:h-[205px] overflow-hidden rounded-2xl shadow-xl border border-[#FFC72C]/40 flex items-center justify-center bg-gradient-to-r from-[#7A0411] via-[#62040E] to-[#3B0208]">
+    <section className="relative w-full h-[120px] sm:h-[145px] lg:h-[165px] overflow-hidden rounded-2xl shadow-lg border border-[#FFC72C]/40 flex items-center justify-center bg-gradient-to-r from-[#7A0411] via-[#62040E] to-[#3B0208]">
       {/* Subtle Gold Micro-Dot Pattern across center backdrop */}
       <div
         className="pointer-events-none absolute inset-0 opacity-25"

@@ -30,23 +30,34 @@ Write-Host "Remotely building Frontend Image using Google Cloud Build..." -Foreg
 gcloud builds submit ./frontend --tag $FrontendImage --project $ProjectId --quiet
 
 Write-Host "Parsing frontend/.env.staging..." -ForegroundColor Gray
-$FrontendEnvArgs = ""
+$FrontendVars = @()
 if (Test-Path "frontend/.env.staging") {
-    $FrontendVars = @()
     foreach ($line in Get-Content "frontend/.env.staging") {
-        if (-not [string]::IsNullOrWhiteSpace($line) -and $line -notmatch "^#") {
-            $FrontendVars += $line
+        $trimmed = $line.Trim()
+        if (-not [string]::IsNullOrWhiteSpace($trimmed) -and $trimmed -notmatch "^#") {
+            $parts = $trimmed -split "=", 2
+            if ($parts.Count -eq 2) {
+                $key = $parts[0].Trim()
+                $val = $parts[1].Trim().Trim('"').Trim("'")
+                $FrontendVars += "$key=$val"
+            }
         }
-    }
-    if ($FrontendVars.Count -gt 0) {
-        $joined = $FrontendVars -join ","
-        $FrontendEnvArgs = "--set-env-vars=`"$joined`""
     }
 }
 
 Write-Host "Deploying Frontend to Cloud Run..." -ForegroundColor Green
-$cmd = "gcloud run deploy tcc-frontend-staging --image $FrontendImage --region $Region --project $ProjectId --allow-unauthenticated --quiet $FrontendEnvArgs"
-Invoke-Expression $cmd
+$deployArgs = @(
+    "run", "deploy", "tcc-frontend-staging",
+    "--image", $FrontendImage,
+    "--region", $Region,
+    "--project", $ProjectId,
+    "--allow-unauthenticated",
+    "--quiet"
+)
+if ($FrontendVars.Count -gt 0) {
+    $deployArgs += "--set-env-vars=$($FrontendVars -join ',')"
+}
+& gcloud @deployArgs
 
 Write-Host "`n========================================" -ForegroundColor Green
 Write-Host "✅ Frontend Deployment to Staging Complete!" -ForegroundColor Green
