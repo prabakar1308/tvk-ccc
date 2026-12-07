@@ -243,24 +243,30 @@ export class KilaisService {
     });
   }
 
+  private extractUuid(idOrSlug: string): string | null {
+    const decoded = decodeURIComponent(idOrSlug || '').trim();
+    const match = decoded.match(
+      /(?:^|--)([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i,
+    );
+    return match ? match[1] : null;
+  }
+
   private async resolveKilaiId(idOrSlug: string): Promise<string> {
-    const isUuid =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idOrSlug);
-    if (isUuid) return idOrSlug;
+    const extractedUuid = this.extractUuid(idOrSlug);
+    if (extractedUuid) return extractedUuid;
 
     const kilai = await this.findOne(idOrSlug);
     return kilai.id;
   }
 
   async findOne(id: string) {
-    const isUuid =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    const extractedUuid = this.extractUuid(id);
 
     let kilai: any = null;
 
-    if (isUuid) {
+    if (extractedUuid) {
       kilai = await this.prisma.kilai.findUnique({
-        where: { id },
+        where: { id: extractedUuid },
         include: {
           union: true,
           panchayatRel: true,
@@ -278,7 +284,7 @@ export class KilaisService {
       });
     }
 
-    if (!kilai) {
+    if (!kilai && !extractedUuid) {
       const decoded = decodeURIComponent(id).trim();
       const normalizedName = decoded.replace(/[-_]+/g, ' ').trim();
       const cleanSlug = decoded.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -448,7 +454,8 @@ export class KilaisService {
   }
 
   async update(id: string, updateKilaiDto: UpdateKilaiDto) {
-    const kilai = await this.prisma.kilai.findUnique({ where: { id } });
+    const resolvedId = await this.resolveKilaiId(id);
+    const kilai = await this.prisma.kilai.findUnique({ where: { id: resolvedId } });
     if (!kilai) {
       throw new NotFoundException(`Kilai with ID ${id} not found`);
     }
@@ -575,8 +582,6 @@ export class KilaisService {
         };
       }
     }
-
-    const resolvedId = await this.resolveKilaiId(id);
 
     return this.prisma.kilai.update({
       where: { id: resolvedId },

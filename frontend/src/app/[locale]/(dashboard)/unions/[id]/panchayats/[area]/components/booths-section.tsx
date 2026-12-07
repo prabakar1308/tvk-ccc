@@ -67,6 +67,13 @@ export function BoothsSection({
   const [callConfirmation, setCallConfirmation] = useState<{ name: string; phone: string } | null>(null);
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
 
+  const getKilaiHref = (k: { id?: string; name: string }) => {
+    const isUuid =
+      typeof k.id === 'string' &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(k.id);
+    return `/kilais/${isUuid ? k.id : getKilaiSlug(k) || k.id}`;
+  };
+
   const getAgentBlaUrl = (agent: any): string | null => {
     return (
       agent?.blaFormUrl ||
@@ -457,7 +464,7 @@ export function BoothsSection({
                                 {kilaisList.map((k, kIdx) => (
                                   <Link
                                     key={k.id || `${k.name}-${kIdx}`}
-                                    href={`/kilais/${getKilaiSlug(k) || k.id}`}
+                                    href={getKilaiHref(k)}
                                     onClick={(e) => e.stopPropagation()}
                                     className="inline-flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors"
                                   >
@@ -629,7 +636,7 @@ export function BoothsSection({
                                         {kilaisList.map((k, kIdx) => (
                                           <Link
                                             key={k.id || `${k.name}-${kIdx}`}
-                                            href={`/kilais/${getKilaiSlug(k) || k.id}`}
+                                            href={getKilaiHref(k)}
                                             onClick={(e) => e.stopPropagation()}
                                             className="text-[11px] bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 rounded font-medium shrink-0 transition-colors"
                                           >
@@ -1117,7 +1124,7 @@ export function BoothsSection({
                           {kilaisList.map((k, kIdx) => (
                             <Link
                               key={k.id || `${k.name}-${kIdx}`}
-                              href={`/kilais/${getKilaiSlug(k) || k.id}`}
+                              href={getKilaiHref(k)}
                               onClick={(e) => e.stopPropagation()}
                               className="text-[10px] bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 px-1.5 py-0.5 rounded font-medium truncate max-w-[140px] transition-colors"
                               title={k.name}

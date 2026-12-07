@@ -18,13 +18,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { UploadCloud, AlertCircle, ArrowLeft, Edit2, Trash2, Download } from "lucide-react";
 import { useCreateBulkCadres } from '@/hooks/use-cadres';
 import { useUnions } from '@/hooks/use-unions';
-import { useKilais } from '@/hooks/use-kilais';
+import { useKilais, useKilai } from '@/hooks/use-kilais';
 import { useBooths, useBoothAreas } from '@/hooks/use-booths';
 import { usePanchayats } from '@/hooks/use-panchayats';
 import { useVillages } from '@/hooks/use-villages';
 import { BoothMultiSelect } from "@/components/shared/booth-multi-select";
 import { cleanRomanize } from "@/lib/utils";
-import { getKilaiSlug } from '@/lib/org-unit-translations';
 import * as XLSX from 'xlsx';
 import { CreateCadreDto } from '@/services/api/cadres';
 import {
@@ -52,6 +51,10 @@ export default function ImportCadresPage() {
   const paramKilaiId = searchParams.get('kilaiId');
   const paramPanchayat = searchParams.get('panchayat');
   const paramVillage = searchParams.get('village');
+  const paramBooths = searchParams.get('booths') || searchParams.get('boothNo');
+
+  const parseBoothsParam = (raw: string | null): string[] =>
+    raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : [];
 
   const [importLevel, setImportLevel] = useState<string>(paramLevel || 'KILAI');
   const [importUnionId, setImportUnionId] = useState<string>(paramUnionId || '');
@@ -63,13 +66,14 @@ export default function ImportCadresPage() {
   // Bulk Overrides
   const [selectedPanchayat, setSelectedPanchayat] = useState<string>(paramPanchayat || '');
   const [selectedVillage, setSelectedVillage] = useState<string>(paramVillage || '');
-  const [selectedBooths, setSelectedBooths] = useState<string[]>([]);
+  const [selectedBooths, setSelectedBooths] = useState<string[]>(() => parseBoothsParam(paramBooths));
   
   // Dialog Edit State
   const [editingRow, setEditingRow] = useState<(ParsedCadre & { index: number }) | null>(null);
 
   const { data: unions = [] } = useUnions();
   const { data: kilais = [] } = useKilais();
+  const { data: selectedKilaiDetail } = useKilai(importKilaiId);
   const { data: booths = [] } = useBooths();
   const { data: allAreas = [] } = useBoothAreas();
   const { data: dbPanchayats = [] } = usePanchayats(importUnionId || undefined);
@@ -83,25 +87,47 @@ export default function ImportCadresPage() {
   // Sync state if query params change
   useEffect(() => {
     if (paramLevel) setImportLevel(paramLevel);
+    else if (paramKilaiId) setImportLevel('KILAI');
     if (paramUnionId) setImportUnionId(paramUnionId);
     if (paramKilaiId) setImportKilaiId(paramKilaiId);
     if (paramPanchayat) setSelectedPanchayat(paramPanchayat);
     if (paramVillage) setSelectedVillage(paramVillage);
-  }, [paramLevel, paramUnionId, paramKilaiId, paramPanchayat, paramVillage]);
+    if (paramBooths) setSelectedBooths(parseBoothsParam(paramBooths));
+  }, [paramLevel, paramUnionId, paramKilaiId, paramPanchayat, paramVillage, paramBooths]);
 
-  // Pre-fill panchayat & village when kilai is selected if empty
+  // Pre-fill union, panchayat, village & booths from Kilai data when kilai is selected
   useEffect(() => {
     if (!importKilaiId) return;
-    const selectedK = kilais.find((k: any) => String(k.id) === importKilaiId);
+    const selectedK: any =
+      kilais.find((k: any) => String(k.id) === importKilaiId) ||
+      (selectedKilaiDetail && String(selectedKilaiDetail.id) === importKilaiId
+        ? selectedKilaiDetail
+        : null);
     if (selectedK) {
+      if (!importUnionId && selectedK.unionId) {
+        setImportUnionId(String(selectedK.unionId));
+      }
       if (!selectedPanchayat && (selectedK.panchayatRel?.name || selectedK.panchayat)) {
         setSelectedPanchayat(selectedK.panchayatRel?.name || selectedK.panchayat);
       }
-      if (!selectedVillage && selectedK.villages && selectedK.villages.length > 0) {
-        setSelectedVillage(selectedK.villages[0]);
+      if (!selectedVillage) {
+        const firstVillage = selectedK.villages?.[0] || selectedK.villagesRel?.[0]?.name;
+        if (firstVillage) {
+          setSelectedVillage(firstVillage);
+        }
+      }
+      if (selectedBooths.length === 0) {
+        const kilaiBoothNos = Array.isArray(selectedK.booths)
+          ? selectedK.booths.map((b: any) => b.boothNo).filter(Boolean)
+          : [];
+        if (kilaiBoothNos.length > 0) {
+          setSelectedBooths(kilaiBoothNos);
+        } else if (selectedK.boothNo) {
+          setSelectedBooths(parseBoothsParam(String(selectedK.boothNo)));
+        }
       }
     }
-  }, [importKilaiId, kilais]);
+  }, [importKilaiId, kilais, selectedKilaiDetail]);
 
   const availablePanchayats = useMemo(() => {
     const list = (importUnionId ? dbPanchayats : allPanchayats) || [];
@@ -553,9 +579,7 @@ export default function ImportCadresPage() {
       
       await bulkCreateMutation.mutateAsync(finalPayload);
       if (importLevel === 'KILAI' && importKilaiId) {
-        const kilaiObj = kilais.find((k: any) => String(k.id) === importKilaiId);
-        const slug = kilaiObj ? getKilaiSlug(kilaiObj) : importKilaiId;
-        router.push(`/kilais/${slug || importKilaiId}`);
+        router.push(`/kilais/${importKilaiId}`);
       } else {
         router.push('/cadres');
       }
@@ -618,7 +642,16 @@ export default function ImportCadresPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-4">
-          <Link href="/cadres" className="p-2 bg-white rounded-full border shadow-sm hover:bg-gray-50 transition-colors">
+          <Link
+            href={paramKilaiId ? `/kilais/${paramKilaiId}` : paramUnionId ? `/unions/${paramUnionId}` : '/cadres'}
+            onClick={(e) => {
+              if (!paramKilaiId && !paramUnionId && typeof window !== 'undefined' && window.history.length > 1) {
+                e.preventDefault();
+                router.back();
+              }
+            }}
+            className="p-2 bg-white rounded-full border shadow-sm hover:bg-gray-50 transition-colors"
+          >
             <ArrowLeft className="w-5 h-5 text-gray-700" />
           </Link>
           <div>
