@@ -393,6 +393,15 @@ export const KNOWN_NAME_TRANSLATIONS_TA: Record<string, string> = {
   lakshmi: 'லட்சுமி',
   laxmi: 'லட்சுமி',
   saraswathi: 'சரஸ்வதி',
+  meenakshi: 'மீனாட்சி',
+  parvathy: 'பார்வதி',
+  parvathi: 'பார்வதி',
+  amutha: 'அமுதா',
+  nathiya: 'நதியா',
+  nadhiya: 'நதியா',
+  gauri: 'கௌரி',
+  gugan: 'குகன்',
+  babu: 'பாபு',
   meena: 'மீனா',
   geetha: 'கீதா',
   malathi: 'மாலதி',
@@ -790,7 +799,7 @@ export function phoneticTransliterateWord(word: string): string {
   return result;
 }
 
-function translateSingleWord(word: string): string {
+function translateSingleWord(word: string, usePhoneticFallback = true): string {
   if (!word || typeof word !== 'string') return word;
   const trimmed = word.trim();
   if (/[\u0B80-\u0BFF]/.test(trimmed)) return trimmed;
@@ -814,11 +823,15 @@ function translateSingleWord(word: string): string {
   for (const { en, ta } of NAME_SUFFIXES) {
     if (plainKey.length > en.length + 2 && plainKey.endsWith(en)) {
       const prefix = plainKey.slice(0, -en.length);
-      const prefixTa = translateSingleWord(prefix);
-      if (prefixTa && prefixTa !== prefix) {
+      const prefixTa = translateSingleWord(prefix, usePhoneticFallback);
+      if (prefixTa && prefixTa !== prefix && !/[a-zA-Z]/.test(prefixTa)) {
         return prefixTa + ta;
       }
     }
+  }
+
+  if (!usePhoneticFallback) {
+    return trimmed;
   }
 
   // Phonetic fallback
@@ -826,7 +839,7 @@ function translateSingleWord(word: string): string {
   return phonetic || trimmed;
 }
 
-export function translatePersonNameToTamil(name: string): string {
+export function translatePersonNameToTamil(name: string, usePhoneticFallback = true): string {
   if (!name || typeof name !== 'string') return name;
 
   const trimmed = name.trim();
@@ -857,7 +870,7 @@ export function translatePersonNameToTamil(name: string): string {
     const mainName = trailingMatch[1].trim();
     const letter = trailingMatch[2].toLowerCase();
     if (INITIALS_LETTERS_TA[letter]) {
-      const translatedMain = translatePersonNameToTamil(mainName);
+      const translatedMain = translatePersonNameToTamil(mainName, usePhoneticFallback);
       return `${translatedMain} ${INITIALS_LETTERS_TA[letter]}`;
     }
   }
@@ -873,7 +886,7 @@ export function translatePersonNameToTamil(name: string): string {
       .map((p) => INITIALS_MAP_TA[p] || `${p.toUpperCase()}.`)
       .join(' ');
 
-    const translatedRest = restName ? translatePersonNameToTamil(restName) : '';
+    const translatedRest = restName ? translatePersonNameToTamil(restName, usePhoneticFallback) : '';
     return `${taInitials} ${translatedRest}`.trim();
   }
 
@@ -883,7 +896,7 @@ export function translatePersonNameToTamil(name: string): string {
     const letter = leadingSpaceMatch[1].toLowerCase();
     const restName = leadingSpaceMatch[2].trim();
     if (INITIALS_MAP_TA[letter]) {
-      return `${INITIALS_MAP_TA[letter]} ${translatePersonNameToTamil(restName)}`.trim();
+      return `${INITIALS_MAP_TA[letter]} ${translatePersonNameToTamil(restName, usePhoneticFallback)}`.trim();
     }
   }
 
@@ -891,11 +904,11 @@ export function translatePersonNameToTamil(name: string): string {
   if (trimmed.includes(' ')) {
     return trimmed
       .split(/\s+/)
-      .map((part) => translatePersonNameToTamil(part))
+      .map((part) => translatePersonNameToTamil(part, usePhoneticFallback))
       .join(' ');
   }
 
-  return translateSingleWord(trimmed);
+  return translateSingleWord(trimmed, usePhoneticFallback);
 }
 
 // Lazy-built reverse map from Tamil name to English canonical name

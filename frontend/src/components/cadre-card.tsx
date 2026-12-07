@@ -276,7 +276,9 @@ export const CadreCard: React.FC<CadreCardProps> = ({
           : null;
 
   const displayName = cadre.name
-    ? (locale === 'ta' ? translatePersonNameToTamil(cadre.name) : cadre.name)
+    ? (locale === 'ta'
+        ? (cadre.nameTa || cadre.tamilName || translatePersonNameToTamil(cadre.name))
+        : cadre.name)
     : (locale === 'ta' ? 'பெயரிடப்படாத நிர்வாகி' : 'Unnamed Administrator');
 
   return (

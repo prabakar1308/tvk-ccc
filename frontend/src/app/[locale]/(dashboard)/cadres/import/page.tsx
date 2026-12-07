@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Link } from '@/i18n/routing';
 import {
@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { UploadCloud, AlertCircle, ArrowLeft, Edit2, Trash2, Download } from "lucide-react";
+import { UploadCloud, AlertCircle, ArrowLeft, Edit2, Trash2, Download, Sparkles, Loader2 } from "lucide-react";
 import { useCreateBulkCadres } from '@/hooks/use-cadres';
 import { useUnions } from '@/hooks/use-unions';
 import { useKilais, useKilai } from '@/hooks/use-kilais';
@@ -26,6 +26,7 @@ import { BoothMultiSelect } from "@/components/shared/booth-multi-select";
 import { cleanRomanize } from "@/lib/utils";
 import * as XLSX from 'xlsx';
 import { CreateCadreDto } from '@/services/api/cadres';
+import { i18nApi } from '@/services/api/i18n';
 import {
   Dialog,
   DialogContent,
@@ -70,6 +71,71 @@ export default function ImportCadresPage() {
   
   // Dialog Edit State
   const [editingRow, setEditingRow] = useState<(ParsedCadre & { index: number }) | null>(null);
+  const [isTranslatingEdit, setIsTranslatingEdit] = useState(false);
+  const editTranslitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isEditNameTaManuallyEditedRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (editTranslitTimerRef.current) clearTimeout(editTranslitTimerRef.current);
+    };
+  }, []);
+
+  const transliterateEditNameToTa = (enText: string) => {
+    const trimmed = enText.trim();
+    if (!trimmed || /[\u0B80-\u0BFF]/.test(trimmed)) return;
+    if (editTranslitTimerRef.current) clearTimeout(editTranslitTimerRef.current);
+    setIsTranslatingEdit(true);
+    editTranslitTimerRef.current = setTimeout(async () => {
+      const taResult = await i18nApi.transliterate(trimmed, 'ta', 'en');
+      if (taResult && !isEditNameTaManuallyEditedRef.current) {
+        setEditingRow((prev) => (prev ? { ...prev, nameTa: taResult } : prev));
+      }
+      setIsTranslatingEdit(false);
+    }, 350);
+  };
+
+  const handleOpenEditRow = (cadre: ParsedCadre, index: number) => {
+    isEditNameTaManuallyEditedRef.current = false;
+    setIsTranslatingEdit(false);
+    if (editTranslitTimerRef.current) clearTimeout(editTranslitTimerRef.current);
+    setEditingRow({ ...cadre, index });
+    if (!cadre.nameTa && cadre.name) {
+      transliterateEditNameToTa(cadre.name);
+    }
+  };
+
+  const handleEditNameChange = (val: string) => {
+    const isTa = /[\u0B80-\u0BFF]/.test(val);
+    if (isTa) {
+      isEditNameTaManuallyEditedRef.current = true;
+      setEditingRow((prev) => (prev ? { ...prev, nameTa: val } : prev));
+      if (val.trim().length >= 2) {
+        if (editTranslitTimerRef.current) clearTimeout(editTranslitTimerRef.current);
+        setIsTranslatingEdit(true);
+        editTranslitTimerRef.current = setTimeout(async () => {
+          const enResult = await i18nApi.transliterate(val, 'en', 'ta');
+          if (enResult) {
+            setEditingRow((prev) => (prev ? { ...prev, name: enResult } : prev));
+          }
+          setIsTranslatingEdit(false);
+        }, 350);
+      }
+      return;
+    }
+
+    setEditingRow((prev) => (prev ? { ...prev, name: val } : prev));
+    if (!isEditNameTaManuallyEditedRef.current && val.trim().length >= 2) {
+      transliterateEditNameToTa(val);
+    } else if (!val.trim() && !isEditNameTaManuallyEditedRef.current) {
+      setEditingRow((prev) => (prev ? { ...prev, nameTa: '' } : prev));
+    }
+  };
+
+  const handleEditNameTaChange = (val: string) => {
+    isEditNameTaManuallyEditedRef.current = val.trim().length > 0;
+    setEditingRow((prev) => (prev ? { ...prev, nameTa: val } : prev));
+  };
 
   const { data: unions = [] } = useUnions();
   const { data: kilais = [] } = useKilais();
@@ -474,6 +540,7 @@ export default function ImportCadresPage() {
 
         return {
           name: cleanRomanize(rawName),
+          nameTa: /[\u0B80-\u0BFF]/.test(rawName) ? rawName.trim() : undefined,
           fatherName: cleanRomanize(rawFatherName),
           role: translateRole(rawRole),
           panchayat: effectivePanchayat,
@@ -561,6 +628,7 @@ export default function ImportCadresPage() {
 
         return {
           ...rest,
+          nameTa: rest.nameTa?.trim() || undefined,
           panchayat: rest.panchayat?.trim() || undefined,
           village: rest.village?.trim() || undefined,
           area: rest.area?.trim() || undefined,
@@ -884,7 +952,12 @@ export default function ImportCadresPage() {
                 <TableBody>
                   {parsedCadres.map((cadre, idx) => (
                     <TableRow key={idx} className="hover:bg-primary/5 transition-colors group">
-                      <TableCell className="p-3 font-medium whitespace-nowrap">{cadre.name || <span className="text-red-500 text-xs">Required</span>}</TableCell>
+                      <TableCell className="p-3 font-medium whitespace-nowrap">
+                        <div>{cadre.name || <span className="text-red-500 text-xs">Required</span>}</div>
+                        {cadre.nameTa && (
+                          <div className="text-xs text-muted-foreground font-normal">{cadre.nameTa}</div>
+                        )}
+                      </TableCell>
                       <TableCell className="p-3 text-muted-foreground">{cadre.fatherName || '-'}</TableCell>
                       <TableCell className="p-3">{cadre.role || '-'}</TableCell>
                       <TableCell className="p-3">{cadre.panchayat || '-'}</TableCell>
@@ -896,7 +969,7 @@ export default function ImportCadresPage() {
                       <TableCell className="p-3">{cadre.voterId || '-'}</TableCell>
                       <TableCell className="p-2 text-right sticky right-0 bg-card group-hover:bg-primary/5 transition-colors z-10 shadow-[-1px_0_0_rgba(0,0,0,0.05)]">
                         <div className="flex justify-end gap-1">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-primary" onClick={() => setEditingRow({ ...cadre, index: idx })}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-primary" onClick={() => handleOpenEditRow(cadre, idx)}>
                             <Edit2 className="w-4 h-4" />
                           </Button>
                           <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => {
@@ -918,7 +991,7 @@ export default function ImportCadresPage() {
 
       {/* Edit Administrator Dialog */}
       <Dialog open={!!editingRow} onOpenChange={(open) => !open && setEditingRow(null)}>
-        <DialogContent className="sm:max-w-[480px]">
+        <DialogContent className="sm:max-w-[520px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit Administrator</DialogTitle>
           </DialogHeader>
@@ -926,13 +999,37 @@ export default function ImportCadresPage() {
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Name <span className="text-red-500">*</span></Label>
-                  <Input value={editingRow.name} onChange={(e) => setEditingRow({ ...editingRow, name: e.target.value })} />
+                  <Label>Name (English) <span className="text-red-500">*</span></Label>
+                  <Input
+                    value={editingRow.name}
+                    onChange={(e) => handleEditNameChange(e.target.value)}
+                    placeholder="Full Name"
+                  />
                 </div>
                 <div className="space-y-2">
-                  <Label>Father&apos;s Name</Label>
-                  <Input value={editingRow.fatherName || ''} onChange={(e) => setEditingRow({ ...editingRow, fatherName: e.target.value })} placeholder="Father's name" />
+                  <div className="flex items-center justify-between">
+                    <Label className="flex items-center gap-1.5">
+                      <span>Name (Tamil)</span>
+                      {isTranslatingEdit ? (
+                        <Loader2 className="w-3 h-3 text-primary animate-spin" />
+                      ) : (
+                        <Sparkles className="w-3 h-3 text-amber-500" />
+                      )}
+                    </Label>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200 border border-amber-200 dark:border-amber-800 font-semibold">
+                      TA
+                    </span>
+                  </div>
+                  <Input
+                    value={editingRow.nameTa || ''}
+                    onChange={(e) => handleEditNameTaChange(e.target.value)}
+                    placeholder="தமிழ் பெயர்"
+                  />
                 </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Father&apos;s Name</Label>
+                <Input value={editingRow.fatherName || ''} onChange={(e) => setEditingRow({ ...editingRow, fatherName: e.target.value })} placeholder="Father's name" />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">

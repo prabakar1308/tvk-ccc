@@ -4,6 +4,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { I18nService } from '../i18n/i18n.service';
 import { CadreLevel } from '@prisma/client';
 
 export function isExecutiveRole(role?: string | null): boolean {
@@ -85,7 +86,53 @@ export function getRoleRank(rawRole?: string | null): number {
 
 @Injectable()
 export class CadreService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly i18nService: I18nService,
+  ) {}
+
+  private async resolveBilingualName(
+    rawName: string,
+    explicitTaName?: string | null,
+    existingTranslations?: any,
+  ) {
+    const trimmed = (rawName || '').trim();
+    const isTaScript = /[\u0B80-\u0BFF]/.test(trimmed);
+
+    let enName = trimmed;
+    if (isTaScript) {
+      const translitEn = await this.i18nService.transliterate(trimmed, 'en', 'ta');
+      if (translitEn && !/[\u0B80-\u0BFF]/.test(translitEn)) {
+        enName = translitEn;
+      }
+    }
+
+    const cleanExplicitTa = explicitTaName ? String(explicitTaName).trim() : '';
+    let taName = cleanExplicitTa || (isTaScript ? trimmed : '');
+    if (!taName && enName) {
+      taName = await this.i18nService.transliterate(enName, 'ta', 'en');
+    }
+
+    const baseTrans =
+      existingTranslations && typeof existingTranslations === 'object'
+        ? existingTranslations
+        : {};
+
+    return {
+      name: enName,
+      translations: {
+        ...baseTrans,
+        en: {
+          ...(baseTrans.en || {}),
+          name: enName,
+        },
+        ta: {
+          ...(baseTrans.ta || {}),
+          name: taName || enName,
+        },
+      },
+    };
+  }
 
   private async sanitizePayload(payload: any, isUpdate = false) {
     const p = { ...payload };
@@ -214,6 +261,8 @@ export class CadreService {
     delete p.officeBearerRoles;
     delete p.boothsAsAgent;
     delete p.fatherName;
+    delete p.nameTa;
+    delete p.tamilName;
     delete p.id;
     delete p.createdAt;
     delete p.updatedAt;
@@ -282,6 +331,8 @@ export class CadreService {
   }
 
   async create(payload: any) {
+    const explicitTaName =
+      payload?.nameTa ?? payload?.tamilName ?? payload?.translations?.ta?.name;
     const sanitized = await this.sanitizePayload(payload, false);
 
     if (!sanitized.name) {
@@ -296,6 +347,14 @@ export class CadreService {
     if (sanitized.wingId) {
       await this.validateWingLimits(sanitized);
     }
+
+    const bilingual = await this.resolveBilingualName(
+      sanitized.name,
+      explicitTaName,
+      sanitized.translations,
+    );
+    sanitized.name = bilingual.name;
+    sanitized.translations = bilingual.translations;
 
     try {
       return await this.prisma.cadre.create({
@@ -376,6 +435,8 @@ export class CadreService {
 
       // Remove non-schema fields if passed
       delete p.fatherName;
+      delete p.nameTa;
+      delete p.tamilName;
 
       return p;
     });
@@ -494,6 +555,22 @@ export class CadreService {
           });
         }
       }
+    }
+
+    const bilingualCache = new Map<string, { name: string; translations: any }>();
+    for (let i = 0; i < sanitizedPayloads.length; i++) {
+      const p = sanitizedPayloads[i];
+      const rawPayload = payloads[i] || {};
+      const explicitTaName =
+        rawPayload.nameTa ?? rawPayload.tamilName ?? rawPayload.translations?.ta?.name ?? '';
+      const cacheKey = `${p.name}|${explicitTaName}`;
+      let resolved = bilingualCache.get(cacheKey);
+      if (!resolved) {
+        resolved = await this.resolveBilingualName(p.name, explicitTaName, p.translations);
+        bilingualCache.set(cacheKey, resolved);
+      }
+      p.name = resolved.name;
+      p.translations = resolved.translations;
     }
 
     const result = await this.prisma.cadre.createMany({
@@ -677,12 +754,31 @@ export class CadreService {
     const cadre = await this.prisma.cadre.findUnique({ where: { id } });
     if (!cadre) throw new NotFoundException('Cadre not found');
 
+    const explicitTaName =
+      payload?.nameTa ?? payload?.tamilName ?? payload?.translations?.ta?.name;
     const sanitized = await this.sanitizePayload(payload, true);
 
     await this.checkDuplicates(sanitized, id);
 
     if (sanitized.wingId && (sanitized.role !== cadre.role || sanitized.wingId !== cadre.wingId)) {
       await this.validateWingLimits({ ...cadre, ...sanitized }, id);
+    }
+
+    if (sanitized.name !== undefined || explicitTaName !== undefined) {
+      const targetName = sanitized.name !== undefined ? sanitized.name : cadre.name;
+      const nameChanged =
+        sanitized.name !== undefined &&
+        sanitized.name.trim().toLowerCase() !== (cadre.name || '').trim().toLowerCase();
+      const existingTa = !nameChanged
+        ? (cadre.translations as any)?.ta?.name
+        : undefined;
+      const bilingual = await this.resolveBilingualName(
+        targetName,
+        explicitTaName !== undefined ? explicitTaName : existingTa,
+        sanitized.translations || cadre.translations,
+      );
+      sanitized.name = bilingual.name;
+      sanitized.translations = bilingual.translations;
     }
 
     try {

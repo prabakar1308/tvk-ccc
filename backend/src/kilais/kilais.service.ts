@@ -148,8 +148,8 @@ export class KilaisService {
     const panchayats = await this.prisma.panchayat.findMany();
     const villages = await this.prisma.village.findMany();
 
-    return this.prisma.$transaction(
-      createKilaiDtos.map((dto) => {
+    const preparedPayloads = await Promise.all(
+      createKilaiDtos.map(async (dto) => {
         const { linkedBooths, villageIds, ...data } = dto;
         const createData: any = { ...data };
 
@@ -200,8 +200,51 @@ export class KilaisService {
           };
         }
 
-        return this.prisma.kilai.create({ data: createData });
+        const rawName = (createData.name || '').trim();
+        if (rawName) {
+          const isTaScript = /[\u0B80-\u0BFF]/.test(rawName);
+          let enName = isTaScript
+            ? translateAreaToEnglish(rawName) || rawName
+            : rawName;
+          if (/[\u0B80-\u0BFF]/.test(enName)) {
+            const cloudEn = await this.i18nService.translate(enName, 'en', 'ta');
+            if (cloudEn && !/[\u0B80-\u0BFF]/.test(cloudEn)) {
+              enName = cloudEn;
+            }
+          }
+
+          let taName =
+            createData.tamilName ||
+            createData.nameTa ||
+            (createData.translations as any)?.ta?.name ||
+            (isTaScript ? rawName : translateAreaToTamil(rawName));
+
+          if (!/[\u0B80-\u0BFF]/.test(taName) && enName) {
+            const cloudTa = await this.i18nService.translate(enName, 'ta', 'en');
+            if (cloudTa && /[\u0B80-\u0BFF]/.test(cloudTa)) {
+              taName = cloudTa;
+            }
+          }
+
+          createData.name = enName;
+          createData.translations = {
+            ...(createData.translations || {}),
+            en: { name: enName, ...((createData.translations as any)?.en || {}) },
+            ta: { name: taName, ...((createData.translations as any)?.ta || {}) },
+          };
+        }
+
+        delete createData.tamilName;
+        delete createData.nameTa;
+
+        return createData;
       }),
+    );
+
+    return this.prisma.$transaction(
+      preparedPayloads.map((createData) =>
+        this.prisma.kilai.create({ data: createData }),
+      ),
     );
   }
 

@@ -40,9 +40,11 @@ export class I18nService {
       const areaTa = translateAreaToTamil(trimmed);
       if (areaTa && areaTa !== trimmed) return areaTa;
 
-      // Check person names
-      const personTa = translatePersonNameToTamil(trimmed);
-      if (personTa && personTa !== trimmed) return personTa;
+      // Check person names (dictionary-only so unknown names reach Google Input Tools)
+      const personTa = translatePersonNameToTamil(trimmed, false);
+      if (personTa && personTa !== trimmed && !/[a-zA-Z]/.test(personTa)) {
+        return personTa;
+      }
     } else if (targetLanguage === 'en') {
       // Check org units
       const orgEn = translateOrgUnitNameToEnglish(trimmed);
@@ -58,6 +60,40 @@ export class I18nService {
     }
 
     return null;
+  }
+
+  /**
+   * Translates English text to Tamil while preserving dictionary-resolved initials/words
+   * and calling Google Input Tools for unknown words.
+   */
+  private async transliterateEnglishPhraseToTamil(trimmed: string): Promise<string> {
+    const dictPartial = translatePersonNameToTamil(trimmed, false);
+    if (dictPartial && !/[a-zA-Z]/.test(dictPartial)) {
+      return dictPartial;
+    }
+
+    // If dictPartial resolved initials/some words (e.g. "எஸ். Vigneshwaran"), transliterate remaining ASCII segments
+    const sourceForApi = dictPartial || trimmed;
+    const segments = sourceForApi.split(/([a-zA-Z]+(?:\s+[a-zA-Z]+)*)/);
+    let anyChanged = false;
+    const resolvedSegments = await Promise.all(
+      segments.map(async (seg) => {
+        if (!seg || !/[a-zA-Z]/.test(seg)) return seg;
+        const ta = await transliterateEnglishToTamil(seg);
+        if (ta && ta !== seg && /[\u0B80-\u0BFF]/.test(ta)) {
+          anyChanged = true;
+          return ta;
+        }
+        return seg;
+      }),
+    );
+
+    const joined = resolvedSegments.join('').replace(/\s+/g, ' ').trim();
+    if ((anyChanged || dictPartial !== trimmed) && !/[a-zA-Z]/.test(joined)) {
+      return joined;
+    }
+
+    return joined;
   }
 
   /**
@@ -100,15 +136,23 @@ export class I18nService {
         return en;
       }
     } else if (targetLanguage === 'ta') {
-      const ta = await transliterateEnglishToTamil(trimmed);
-      if (ta && ta !== trimmed) {
+      const ta = await this.transliterateEnglishPhraseToTamil(trimmed);
+      if (ta && ta !== trimmed && !/[a-zA-Z]/.test(ta)) {
         this.memoryCache.set(cacheKey, ta);
         return ta;
       }
     }
 
-    // 3. Fallback to general translate
-    return this.translate(trimmed, targetLanguage, sourceLanguage);
+    // 3. Fallback to general translate, then offline phonetic fallback
+    const translated = await this.translate(trimmed, targetLanguage, sourceLanguage);
+    if (targetLanguage === 'ta' && /[a-zA-Z]/.test(translated)) {
+      const fallbackTa = translatePersonNameToTamil(trimmed, true);
+      if (fallbackTa && fallbackTa !== trimmed) {
+        this.memoryCache.set(cacheKey, fallbackTa);
+        return fallbackTa;
+      }
+    }
+    return translated;
   }
 
   /**
@@ -153,8 +197,8 @@ export class I18nService {
 
     // 3. English -> Tamil phonetic transliteration (Google Input Tools)
     if (targetLanguage === 'ta' && !/[\u0B80-\u0BFF]/.test(trimmed)) {
-      const phoneticTa = await transliterateEnglishToTamil(trimmed);
-      if (phoneticTa && phoneticTa !== trimmed) {
+      const phoneticTa = await this.transliterateEnglishPhraseToTamil(trimmed);
+      if (phoneticTa && phoneticTa !== trimmed && !/[a-zA-Z]/.test(phoneticTa)) {
         this.memoryCache.set(cacheKey, phoneticTa);
         return phoneticTa;
       }

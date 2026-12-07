@@ -78,12 +78,6 @@ export default function KilaiDetailsPage() {
         <div className="flex items-center gap-4">
           <Link
             href="/kilais"
-            onClick={(e) => {
-              if (typeof window !== 'undefined' && window.history.length > 1) {
-                e.preventDefault();
-                router.back();
-              }
-            }}
             className="p-2 bg-white rounded-full border shadow-sm hover:bg-gray-50 transition-colors"
           >
             <ArrowLeft className="w-5 h-5 text-gray-700" />

@@ -61,13 +61,25 @@ export class TranslationInterceptor implements NestInterceptor {
 
     // If the object has a 'translations' property
     if (translatedData.translations) {
+      // Preserve Tamil name metadata across all locales (including ?lang=en)
+      const taData = translatedData.translations.ta;
+      if (
+        taData &&
+        typeof taData === 'object' &&
+        typeof taData.name === 'string' &&
+        taData.name.trim()
+      ) {
+        translatedData.tamilName = taData.name;
+        translatedData.nameTa = taData.name;
+      }
+
       // Check if the requested language exists in the translations object
       const langData = translatedData.translations[lang];
 
       if (langData && typeof langData === 'object') {
         // Override the base properties with the translated properties
         Object.keys(langData).forEach((key) => {
-          if (key === 'name') {
+          if (key === 'name' && lang === 'ta') {
             translatedData.tamilName = langData[key];
             translatedData.nameTa = langData[key];
           }
@@ -175,7 +187,13 @@ export class TranslationInterceptor implements NestInterceptor {
 
       // Translate cadre name & role if this is a Cadre object
       if (typeof translatedData.name === 'string' && (translatedData.memberId || translatedData.level)) {
-        translatedData.name = translatePersonNameToTamil(translatedData.name);
+        const taCadreName =
+          translatedData.nameTa ||
+          translatedData.tamilName ||
+          translatePersonNameToTamil(originalName || translatedData.name);
+        translatedData.nameTa = taCadreName;
+        translatedData.tamilName = taCadreName;
+        translatedData.name = taCadreName;
         if (typeof translatedData.role === 'string') {
           translatedData.rawRole = translatedData.role;
           translatedData.canonicalRole = translatedData.role;

@@ -46,7 +46,9 @@ export function CadreViewDialog({
   if (!cadre) return null;
 
   const displayName = cadre.name
-    ? (locale === 'ta' ? translatePersonNameToTamil(cadre.name) : cadre.name)
+    ? (locale === 'ta'
+        ? (cadre.nameTa || cadre.tamilName || translatePersonNameToTamil(cadre.name))
+        : cadre.name)
     : (locale === 'ta' ? 'நிர்வாகி' : 'Administrator');
 
   const district = districts.find((d: any) => String(d.id) === cadre.districtId);
