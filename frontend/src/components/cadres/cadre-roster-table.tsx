@@ -572,12 +572,13 @@ export function CadreRosterTable({
                 const isEc = isCadreExecutiveCommittee(cadre);
                 const roleDesignation = formatDesignation(rawRole, locale);
 
+                const englishName = cadre.nameEn || cadre.englishName || cadre.name;
                 const primaryName = locale === 'ta' 
-                  ? (cadre.nameTa || translatePersonNameToTamil(cadre.name)) 
-                  : cadre.name;
+                  ? (cadre.nameTa || cadre.tamilName || translatePersonNameToTamil(englishName)) 
+                  : englishName;
                 const secondaryName = locale === 'ta' 
-                  ? cadre.name 
-                  : (cadre.nameTa || translatePersonNameToTamil(cadre.name));
+                  ? englishName 
+                  : (cadre.nameTa || cadre.tamilName || translatePersonNameToTamil(englishName));
 
                 return (
                   <TableRow 

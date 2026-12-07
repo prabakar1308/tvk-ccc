@@ -179,8 +179,9 @@ export function printCadreRosterPdf(options: PrintCadreRosterOptions) {
 
   // Table rows HTML
   const tableRowsHtml = listToPrint.map((c, idx) => {
-    const primaryName = isTamil ? (c.nameTa || translatePersonNameToTamil(c.name)) : c.name;
-    const secondaryName = isTamil ? c.name : (c.nameTa || translatePersonNameToTamil(c.name));
+    const englishName = c.nameEn || c.englishName || c.name;
+    const primaryName = isTamil ? (c.nameTa || c.tamilName || translatePersonNameToTamil(englishName)) : englishName;
+    const secondaryName = isTamil ? englishName : (c.nameTa || c.tamilName || translatePersonNameToTamil(englishName));
     const rawRole = c.officeBearerRoles?.[0]?.role || c.role || 'Member';
     const role = formatDesignation(rawRole, locale);
     const phone = formatPhone(c.phone);

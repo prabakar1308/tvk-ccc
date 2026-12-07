@@ -1,7 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { translateAreaToTamil, translateAreaToEnglish } from './area-translations';
 import { translateOrgUnitNameToTamil, translateOrgUnitNameToEnglish } from './org-unit-translations';
-import { translatePersonNameToTamil, translatePersonNameToEnglish } from './name-translations';
+import {
+  translatePersonNameToTamil,
+  translatePersonNameToEnglish,
+  lookupExactKnownPersonNameTa,
+} from './name-translations';
 import { transliterateTamilToEnglish, transliterateEnglishToTamil } from './phonetic-transliteration';
 
 @Injectable()
@@ -40,7 +44,11 @@ export class I18nService {
       const areaTa = translateAreaToTamil(trimmed);
       if (areaTa && areaTa !== trimmed) return areaTa;
 
-      // Check person names (dictionary-only so unknown names reach Google Input Tools)
+      // Check person names (exact curated entry first, then dictionary-only without ASCII leftovers)
+      const exactPersonTa = lookupExactKnownPersonNameTa(trimmed);
+      if (exactPersonTa) {
+        return exactPersonTa;
+      }
       const personTa = translatePersonNameToTamil(trimmed, false);
       if (personTa && personTa !== trimmed && !/[a-zA-Z]/.test(personTa)) {
         return personTa;

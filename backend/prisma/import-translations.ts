@@ -1,19 +1,15 @@
-process.loadEnvFile();
-import { PrismaClient } from '@prisma/client';
-import { PrismaPg } from '@prisma/adapter-pg';
 import * as fs from 'fs';
 import * as path from 'path';
+import { createPrismaForScript } from './db-env';
 
-const connectionString = process.env.DATABASE_URL || "postgresql://postgres:password@localhost:5432/tcc?schema=public";
-const adapter = new PrismaPg({ connectionString });
-const prisma = new PrismaClient({ adapter });
+const { prisma, isUat } = createPrismaForScript();
 
 // Zero-dependency CSV line parser
 function parseCsvLine(line: string): string[] {
   const result: string[] = [];
   let current = '';
   let inQuotes = false;
-  
+
   for (let i = 0; i < line.length; i++) {
     const char = line[i];
     if (char === '"') {
@@ -35,18 +31,31 @@ function parseCsvLine(line: string): string[] {
 }
 
 async function main() {
-  const csvPath = path.join(__dirname, 'translations-export-tamil.csv');
-  
+  const customArgPath = process.argv.slice(2).find((a) => !a.startsWith('--'));
+  const defaultTamilPath = path.join(
+    __dirname,
+    isUat ? 'translations-export-uat-tamil.csv' : 'translations-export-tamil.csv',
+  );
+  const defaultExportPath = path.join(
+    __dirname,
+    isUat ? 'translations-export-uat.csv' : 'translations-export.csv',
+  );
+  const csvPath = customArgPath
+    ? path.resolve(customArgPath)
+    : fs.existsSync(defaultTamilPath)
+      ? defaultTamilPath
+      : defaultExportPath;
+
   if (!fs.existsSync(csvPath)) {
     console.error(`❌ CSV file not found at: ${csvPath}`);
-    console.log('Please make sure you have run the export script and saved the file as translations-export.csv');
+    console.log('Run export-translations.ts first or pass the CSV path as an argument.');
     process.exit(1);
   }
 
-  console.log('Reading CSV file...');
-  const fileContent = fs.readFileSync(csvPath, 'utf-8');
-  const lines = fileContent.split(/\r?\n/).filter(line => line.trim() !== '');
-  
+  console.log(`Reading CSV file: ${csvPath}`);
+  const fileContent = fs.readFileSync(csvPath, 'utf-8').replace(/^\uFEFF/, '');
+  const lines = fileContent.split(/\r?\n/).filter((line) => line.trim() !== '');
+
   // Skip header
   const dataLines = lines.slice(1);
   console.log(`Found ${dataLines.length} records to process.`);
@@ -57,51 +66,91 @@ async function main() {
     const row = parseCsvLine(dataLines[i]);
     if (row.length < 4) continue;
 
-    const [modelType, id, englishName, tamilName] = row;
+    const [modelTypeRaw, idRaw, englishNameRaw, tamilNameRaw] = row;
+    const modelType = modelTypeRaw.trim();
+    const id = idRaw.trim();
+    const englishName = englishNameRaw.trim();
+    const tamilName = tamilNameRaw.trim();
 
     // Only update if a Tamil name was provided
-    if (!tamilName || tamilName.trim() === '') {
+    if (!id || !tamilName) {
       continue;
     }
 
     try {
-      // Look up the existing record to get its current translations object
       let currentTranslations: any = {};
-      
+
       switch (modelType) {
-        case 'District':
+        case 'District': {
           const d = await prisma.district.findUnique({ where: { id } });
-          if (d) currentTranslations = d.translations || {};
+          if (!d) {
+            console.warn(`District not found: ${id}`);
+            continue;
+          }
+          currentTranslations = (d.translations as any) || {};
+          currentTranslations.en = { ...currentTranslations.en, name: currentTranslations.en?.name || englishName || d.name };
           currentTranslations.ta = { ...currentTranslations.ta, name: tamilName };
           await prisma.district.update({ where: { id }, data: { translations: currentTranslations } });
           break;
-          
-        case 'Union':
+        }
+
+        case 'Union': {
           const u = await prisma.union.findUnique({ where: { id } });
-          if (u) currentTranslations = u.translations || {};
+          if (!u) {
+            console.warn(`Union not found: ${id}`);
+            continue;
+          }
+          currentTranslations = (u.translations as any) || {};
+          currentTranslations.en = { ...currentTranslations.en, name: currentTranslations.en?.name || englishName || u.name };
           currentTranslations.ta = { ...currentTranslations.ta, name: tamilName };
           await prisma.union.update({ where: { id }, data: { translations: currentTranslations } });
           break;
-          
-        case 'Kilai':
+        }
+
+        case 'Kilai': {
           const k = await prisma.kilai.findUnique({ where: { id } });
-          if (k) currentTranslations = k.translations || {};
+          if (!k) {
+            console.warn(`Kilai not found: ${id}`);
+            continue;
+          }
+          currentTranslations = (k.translations as any) || {};
+          currentTranslations.en = { ...currentTranslations.en, name: currentTranslations.en?.name || englishName || k.name };
           currentTranslations.ta = { ...currentTranslations.ta, name: tamilName };
           await prisma.kilai.update({ where: { id }, data: { translations: currentTranslations } });
           break;
-          
-        case 'Booth':
+        }
+
+        case 'Booth': {
           const b = await prisma.booth.findUnique({ where: { id } });
-          if (b) currentTranslations = b.translations || {};
+          if (!b) {
+            console.warn(`Booth not found: ${id}`);
+            continue;
+          }
+          currentTranslations = (b.translations as any) || {};
+          currentTranslations.en = { ...currentTranslations.en, name: currentTranslations.en?.name || englishName || b.name };
           currentTranslations.ta = { ...currentTranslations.ta, name: tamilName };
           await prisma.booth.update({ where: { id }, data: { translations: currentTranslations } });
           break;
-          
+        }
+
+        case 'Cadre': {
+          const c = await prisma.cadre.findUnique({ where: { id } });
+          if (!c) {
+            console.warn(`Cadre not found: ${id}`);
+            continue;
+          }
+          currentTranslations = (c.translations as any) || {};
+          currentTranslations.en = { ...currentTranslations.en, name: currentTranslations.en?.name || englishName || c.name };
+          currentTranslations.ta = { ...currentTranslations.ta, name: tamilName };
+          await prisma.cadre.update({ where: { id }, data: { translations: currentTranslations } });
+          break;
+        }
+
         default:
           console.warn(`Unknown model type: ${modelType} for ID ${id}`);
-          break;
+          continue;
       }
-      
+
       successCount++;
     } catch (error) {
       console.error(`Error updating ${modelType} with ID ${id}:`, error);

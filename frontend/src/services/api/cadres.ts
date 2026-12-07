@@ -4,6 +4,8 @@ export interface Cadre {
   id: string;
   memberId: string;
   name: string;
+  nameEn?: string;
+  englishName?: string;
   nameTa?: string;
   tamilName?: string;
   translations?: any;

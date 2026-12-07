@@ -284,9 +284,18 @@ export function CadreFormDialog({
       if (editingId) {
         const cadre = cadres.find((c) => c.id === editingId);
         if (cadre) {
-          const savedNameTa = cadre.nameTa || cadre.tamilName || '';
+          const savedNameTa =
+            cadre.nameTa ||
+            cadre.tamilName ||
+            cadre.translations?.ta?.name ||
+            (/[\u0B80-\u0BFF]/.test(cadre.name || '') ? cadre.name : '');
+          const savedNameEn =
+            cadre.nameEn ||
+            cadre.englishName ||
+            cadre.translations?.en?.name ||
+            (!/[\u0B80-\u0BFF]/.test(cadre.name || '') ? cadre.name : '');
           setFormData({
-            name: cadre.name || '',
+            name: savedNameEn || '',
             nameTa: savedNameTa,
             memberId: cadre.memberId || '',
             phone: cadre.phone || '',
@@ -309,8 +318,19 @@ export function CadreFormDialog({
             area: cadre.area || '',
             boothNo: cadre.boothNo || '',
           });
-          if (!savedNameTa && cadre.name) {
-            transliterateNameToTa(cadre.name);
+          if (!savedNameTa && savedNameEn) {
+            transliterateNameToTa(savedNameEn);
+          } else if (!savedNameEn && savedNameTa) {
+            setIsTranslating(true);
+            i18nApi.transliterate(savedNameTa, 'en', 'ta').then((enResult) => {
+              if (enResult) {
+                setFormData((prev) => ({
+                  ...prev,
+                  name: prev.name || enResult,
+                }));
+              }
+              setIsTranslating(false);
+            });
           }
         }
       } else {

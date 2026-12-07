@@ -839,6 +839,21 @@ function translateSingleWord(word: string, usePhoneticFallback = true): string {
   return phonetic || trimmed;
 }
 
+export function lookupExactKnownPersonNameTa(name: string): string | null {
+  if (!name || typeof name !== 'string') return null;
+  const trimmed = name.trim();
+  if (!trimmed) return null;
+  const plainKey = trimmed.toLowerCase();
+  if (KNOWN_NAME_TRANSLATIONS_TA[plainKey]) {
+    return KNOWN_NAME_TRANSLATIONS_TA[plainKey];
+  }
+  const normKey = normalizeKey(trimmed);
+  if (KNOWN_NAME_TRANSLATIONS_TA[normKey]) {
+    return KNOWN_NAME_TRANSLATIONS_TA[normKey];
+  }
+  return null;
+}
+
 export function translatePersonNameToTamil(name: string, usePhoneticFallback = true): string {
   if (!name || typeof name !== 'string') return name;
 
