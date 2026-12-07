@@ -60,7 +60,18 @@ export const cleanRomanize = (text: string) => {
                .replace(/kirushnan/g, 'krishnan')
                .replace(/kadir/g, 'kathir')
                .replace(/pirem/g, 'prem')
-               .replace(/viknesh/g, 'vignesh');
+               .replace(/viknesh/g, 'vignesh')
+               .replace(/\bkugan\b/g, 'gugan')
+               .replace(/sadesh/g, 'sathish')
+               .replace(/menatsi/g, 'meenakshi')
+               .replace(/pabu\b/g, 'babu')
+               .replace(/veramani/g, 'veeramani')
+               .replace(/\bkauri\b/g, 'gauri')
+               .replace(/sarasvadi/g, 'saraswathi')
+               .replace(/parvadi/g, 'parvathy')
+               .replace(/\bamuda\b/g, 'amutha')
+               .replace(/manigandan/g, 'manikandan')
+               .replace(/\bnadiya\b/g, 'nathiya');
 
       // Title Case
       res = res.split(/([\s.])/).map((w: any) => {

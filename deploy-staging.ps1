@@ -5,9 +5,9 @@ param(
 $ErrorActionPreference = "Stop"
 
 $ProjectId = "tvk-command-centre-uat"
-$Region = "asia-south1"
-$GarLocation = "asia-south1-docker.pkg.dev"
-$Repository = "tcc-repo"
+$Region = "us-central1"
+$GarLocation = "us-central1-docker.pkg.dev"
+$Repository = "tcc-repo-us"
 
 # Use the git commit hash for the tag if available, otherwise use 'latest'
 try {
@@ -40,24 +40,38 @@ if ($MigrateDb) {
 }
 
 Write-Host "`nParsing backend/.env.staging..." -ForegroundColor Gray
-$BackendEnvArgs = ""
+$BackendVars = @()
 if (Test-Path "backend/.env.staging") {
-    $BackendVars = @()
     foreach ($line in Get-Content "backend/.env.staging") {
-        if (-not [string]::IsNullOrWhiteSpace($line) -and $line -notmatch "^#") {
-            $BackendVars += $line
+        $trimmed = $line.Trim()
+        if (-not [string]::IsNullOrWhiteSpace($trimmed) -and $trimmed -notmatch "^#") {
+            $parts = $trimmed -split "=", 2
+            if ($parts.Count -eq 2) {
+                $key = $parts[0].Trim()
+                $val = $parts[1].Trim().Trim('"').Trim("'")
+                $BackendVars += "$key=$val"
+            }
         }
-    }
-    if ($BackendVars.Count -gt 0) {
-        $joined = $BackendVars -join ","
-        $BackendEnvArgs = "--set-env-vars=`"$joined`""
     }
 }
 
 Write-Host "Deploying Backend to Cloud Run..." -ForegroundColor Green
-# using Invoke-Expression to handle optional arguments
-$cmd = "gcloud run deploy tcc-backend-staging --image $BackendImage --region $Region --project $ProjectId --quiet $BackendEnvArgs"
-Invoke-Expression $cmd
+$backendDeployArgs = @(
+    "run", "deploy", "tcc-backend-staging",
+    "--image", $BackendImage,
+    "--region", $Region,
+    "--project", $ProjectId,
+    "--network", "default",
+    "--subnet", "default",
+    "--vpc-egress", "private-ranges-only",
+    "--max-instances", "3",
+    "--allow-unauthenticated",
+    "--quiet"
+)
+if ($BackendVars.Count -gt 0) {
+    $backendDeployArgs += "--set-env-vars=$($BackendVars -join ',')"
+}
+& gcloud @backendDeployArgs
 
 # 3. FRONTEND DEPLOYMENT
 Write-Host "`n----------------------------------------" -ForegroundColor Cyan
@@ -68,23 +82,35 @@ Write-Host "Remotely building Frontend Image using Google Cloud Build..." -Foreg
 gcloud builds submit ./frontend --tag $FrontendImage --project $ProjectId --quiet
 
 Write-Host "Parsing frontend/.env.staging..." -ForegroundColor Gray
-$FrontendEnvArgs = ""
+$FrontendVars = @()
 if (Test-Path "frontend/.env.staging") {
-    $FrontendVars = @()
     foreach ($line in Get-Content "frontend/.env.staging") {
-        if (-not [string]::IsNullOrWhiteSpace($line) -and $line -notmatch "^#") {
-            $FrontendVars += $line
+        $trimmed = $line.Trim()
+        if (-not [string]::IsNullOrWhiteSpace($trimmed) -and $trimmed -notmatch "^#") {
+            $parts = $trimmed -split "=", 2
+            if ($parts.Count -eq 2) {
+                $key = $parts[0].Trim()
+                $val = $parts[1].Trim().Trim('"').Trim("'")
+                $FrontendVars += "$key=$val"
+            }
         }
-    }
-    if ($FrontendVars.Count -gt 0) {
-        $joined = $FrontendVars -join ","
-        $FrontendEnvArgs = "--set-env-vars=`"$joined`""
     }
 }
 
 Write-Host "Deploying Frontend to Cloud Run..." -ForegroundColor Green
-$cmd = "gcloud run deploy tcc-frontend-staging --image $FrontendImage --region $Region --project $ProjectId --allow-unauthenticated --quiet $FrontendEnvArgs"
-Invoke-Expression $cmd
+$frontendDeployArgs = @(
+    "run", "deploy", "tcc-frontend-staging",
+    "--image", $FrontendImage,
+    "--region", $Region,
+    "--project", $ProjectId,
+    "--max-instances", "3",
+    "--allow-unauthenticated",
+    "--quiet"
+)
+if ($FrontendVars.Count -gt 0) {
+    $frontendDeployArgs += "--set-env-vars=$($FrontendVars -join ',')"
+}
+& gcloud @frontendDeployArgs
 
 Write-Host "`n========================================" -ForegroundColor Green
 Write-Host "✅ Deployment to Staging Complete!" -ForegroundColor Green

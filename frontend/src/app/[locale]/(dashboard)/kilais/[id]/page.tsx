@@ -3,7 +3,7 @@
 import { useParams } from 'next/navigation';
 import { useLocale } from 'next-intl';
 import { useKilai } from '@/hooks/use-kilais';
-import { getOrgUnitName, getUnitTypeLabel, getUnionSlug, getKilaiSlug } from '@/lib/org-unit-translations';
+import { getOrgUnitName, getUnitTypeLabel, getUnionSlug } from '@/lib/org-unit-translations';
 import { createAreaSlug } from '@/lib/area-translations';
 import { ArrowLeft, MapPin, Building2, Users, Tent, Phone, Upload, Plus } from 'lucide-react';
 import { Link, useRouter } from '@/i18n/routing';
@@ -33,18 +33,13 @@ export default function KilaiDetailsPage() {
   const rawId = decodeURIComponent((id as string) || '');
   const { data: kilai, isLoading } = useKilai(id as string);
 
-  // Canonicalize URL: redirect UUID or Tamil slug to clean English slug /kilais/[kilaiSlug]
+  // Canonicalize URL to direct UUID /kilais/[id] so duplicate names across panchayats never collide
   useEffect(() => {
-    if (!kilai) return;
-    const cleanSlug = getKilaiSlug(kilai);
-    if (!cleanSlug) return;
-
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id as string);
-    const isTamil = /[\u0B80-\u0BFF]/.test(rawId);
-    if (isUuid || isTamil) {
-      router.replace(`/kilais/${cleanSlug}`);
+    if (!kilai?.id) return;
+    if (rawId !== kilai.id) {
+      router.replace(`/kilais/${kilai.id}`);
     }
-  }, [kilai, id, rawId, router]);
+  }, [kilai?.id, rawId, router]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState<string | null>(null);
@@ -83,12 +78,6 @@ export default function KilaiDetailsPage() {
         <div className="flex items-center gap-4">
           <Link
             href="/kilais"
-            onClick={(e) => {
-              if (typeof window !== 'undefined' && window.history.length > 1) {
-                e.preventDefault();
-                router.back();
-              }
-            }}
             className="p-2 bg-white rounded-full border shadow-sm hover:bg-gray-50 transition-colors"
           >
             <ArrowLeft className="w-5 h-5 text-gray-700" />
@@ -130,17 +119,7 @@ export default function KilaiDetailsPage() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href={`/cadres/import?level=KILAI&unionId=${kilaiData.unionId || kilaiData.union?.id || ''}&kilaiId=${kilaiData.id}${
-              kilaiData.panchayatRel?.name || kilaiData.panchayat
-                ? `&panchayat=${encodeURIComponent(kilaiData.panchayatRel?.name || kilaiData.panchayat)}`
-                : ''
-            }${
-              kilaiData.villages?.[0]
-                ? `&village=${encodeURIComponent(kilaiData.villages[0])}`
-                : ''
-            }`}
-          >
+          <Link href={`/cadres/import?kilaiId=${kilaiData.id}`}>
             <Button
               variant="outline"
               className="border-primary/20 text-primary hover:bg-primary/5 font-semibold shadow-sm h-11 px-4 rounded-lg"

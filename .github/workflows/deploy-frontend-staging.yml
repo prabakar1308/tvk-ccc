@@ -10,10 +10,10 @@ on:
 
 env:
   PROJECT_ID: tvk-command-centre-uat
-  REGION: asia-south1 # Mumbai region
+  REGION: us-central1 # Always Free aligned region
   SERVICE_NAME: tcc-frontend-staging
-  GAR_LOCATION: asia-south1-docker.pkg.dev
-  REPOSITORY: tcc-repo # Ensure this repository exists in Google Artifact Registry
+  GAR_LOCATION: us-central1-docker.pkg.dev
+  REPOSITORY: tcc-repo-us # Ensure this repository exists in Google Artifact Registry
 
 jobs:
   deploy:
@@ -51,7 +51,7 @@ jobs:
           service: ${{ env.SERVICE_NAME }}
           region: ${{ env.REGION }}
           image: ${{ env.GAR_LOCATION }}/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.SERVICE_NAME }}:${{ github.sha }}
-          flags: '--allow-unauthenticated'
+          flags: '--max-instances=3 --allow-unauthenticated'
           env_vars: |
             NODE_ENV=production
             BACKEND_API_URL=${{ secrets.STAGING_BACKEND_API_URL }}

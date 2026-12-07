@@ -1,10 +1,10 @@
 'use client';
 
 import React from 'react';
-import { Phone, Edit2, Trash2, Award, Shield, UserCheck, MapPin, Sparkles, ArrowLeftRight, GripVertical } from 'lucide-react';
+import { Phone, Award, Shield, UserCheck, MapPin, Sparkles, GripVertical } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { UserAvatar } from '@/components/ui/user-avatar';
-import { Button } from '@/components/ui/button';
+import { CadreActionsMenu } from '@/components/cadres/cadre-actions-menu';
 import { cn } from '@/lib/utils';
 import {
   translatePersonNameToTamil,
@@ -49,6 +49,7 @@ export interface CadreCardProps {
   onDrop?: (e: React.DragEvent) => void;
   onDragEnd?: (e: React.DragEvent) => void;
   onView?: (cadre: CadreCardData) => void;
+  onPrintApplication?: (cadre: CadreCardData) => void;
   onEdit?: (e: React.MouseEvent, cadre: CadreCardData) => void;
   onDelete?: (e: React.MouseEvent, id: string) => void;
   onMoveSwap?: (e: React.MouseEvent, cadre: CadreCardData) => void;
@@ -86,60 +87,57 @@ export function formatDesignation(rawRole?: string, locale: string = 'en'): stri
   }
 
   const upper = rawRole.toUpperCase().trim();
+  const normalized = upper.replace(/[\s-]+/g, '_');
   if (locale === 'ta') {
     if (
-      upper === 'EXECUTIVE_COMMITTEE_MEMBER' || 
-      upper === 'EXECUTIVE COMMITTEE MEMBER' ||
+      normalized === 'EXECUTIVE_COMMITTEE_MEMBER' ||
       upper.includes('EXECUTIVE') ||
-      upper === 'EC' ||
-      upper === 'EC MEMBER' ||
-      upper === 'EC_MEMBER' ||
+      normalized === 'EC' ||
+      normalized === 'EC_MEMBER' ||
       upper.startsWith('EC ') ||
       upper.endsWith(' EC')
     ) {
       return 'செயற்குழு உறுப்பினர்';
     }
-    if (upper === 'DISTRICT_SECRETARY') return 'மாவட்ட செயலாளர்';
-    if (upper === 'UNION_SECRETARY') return 'ஒன்றிய செயலாளர்';
-    if (upper === 'KILAI_SECRETARY') return 'கிளை செயலாளர்';
-    if (upper === 'SECRETARY') return 'செயலாளர்';
-    if (upper === 'UNION_PRESIDENT') return 'ஒன்றிய தலைவர்';
-    if (upper === 'KILAI_PRESIDENT') return 'கிளை தலைவர்';
-    if (upper === 'PRESIDENT') return 'தலைவர்';
-    if (upper === 'JOINT_SECRETARY') return 'இணைச் செயலாளர்';
-    if (upper === 'DEPUTY_SECRETARY') return 'துணைச் செயலாளர்';
-    if (upper === 'TREASURER') return 'பொருளாளர்';
-    if (upper === 'VICE_PRESIDENT') return 'துணைத் தலைவர்';
-    if (upper === 'COORDINATOR') return 'ஒருங்கிணைப்பாளர்';
-    if (upper === 'CO_COORDINATOR' || upper === 'CO-COORDINATOR') return 'இணை ஒருங்கிணைப்பாளர்';
-    if (upper === 'MEMBER') return 'உறுப்பினர்';
+    if (normalized === 'DISTRICT_SECRETARY') return 'மாவட்ட செயலாளர்';
+    if (normalized === 'UNION_SECRETARY') return 'ஒன்றிய செயலாளர்';
+    if (normalized === 'KILAI_SECRETARY') return 'கிளை செயலாளர்';
+    if (normalized === 'JOINT_SECRETARY' || normalized.endsWith('_JOINT_SECRETARY')) return 'இணைச் செயலாளர்';
+    if (normalized === 'DEPUTY_SECRETARY' || normalized.endsWith('_DEPUTY_SECRETARY')) return 'துணைச் செயலாளர்';
+    if (normalized === 'SECRETARY') return 'செயலாளர்';
+    if (normalized === 'UNION_PRESIDENT') return 'ஒன்றிய தலைவர்';
+    if (normalized === 'KILAI_PRESIDENT') return 'கிளை தலைவர்';
+    if (normalized === 'PRESIDENT') return 'தலைவர்';
+    if (normalized === 'TREASURER' || normalized.endsWith('_TREASURER')) return 'பொருளாளர்';
+    if (normalized === 'VICE_PRESIDENT' || normalized.endsWith('_VICE_PRESIDENT')) return 'துணைத் தலைவர்';
+    if (normalized === 'COORDINATOR') return 'ஒருங்கிணைப்பாளர்';
+    if (normalized === 'CO_COORDINATOR') return 'இணை ஒருங்கிணைப்பாளர்';
+    if (normalized === 'MEMBER') return 'உறுப்பினர்';
   } else {
     if (
-      upper === 'EXECUTIVE_COMMITTEE_MEMBER' || 
-      upper === 'EXECUTIVE COMMITTEE MEMBER' ||
+      normalized === 'EXECUTIVE_COMMITTEE_MEMBER' ||
       upper.includes('EXECUTIVE') ||
-      upper === 'EC' ||
-      upper === 'EC MEMBER' ||
-      upper === 'EC_MEMBER' ||
+      normalized === 'EC' ||
+      normalized === 'EC_MEMBER' ||
       upper.startsWith('EC ') ||
       upper.endsWith(' EC')
     ) {
       return 'EC Member';
     }
-    if (upper === 'DISTRICT_SECRETARY') return 'District Secretary';
-    if (upper === 'UNION_SECRETARY') return 'Union Secretary';
-    if (upper === 'KILAI_SECRETARY') return 'Kilai Secretary';
-    if (upper === 'SECRETARY') return 'Secretary';
-    if (upper === 'UNION_PRESIDENT') return 'Union President';
-    if (upper === 'KILAI_PRESIDENT') return 'Kilai President';
-    if (upper === 'PRESIDENT') return 'President';
-    if (upper === 'JOINT_SECRETARY') return 'Joint Secretary';
-    if (upper === 'DEPUTY_SECRETARY') return 'Deputy Secretary';
-    if (upper === 'TREASURER') return 'Treasurer';
-    if (upper === 'VICE_PRESIDENT') return 'Vice President';
-    if (upper === 'COORDINATOR') return 'Coordinator';
-    if (upper === 'CO_COORDINATOR' || upper === 'CO-COORDINATOR') return 'Co-Coordinator';
-    if (upper === 'MEMBER') return 'Member';
+    if (normalized === 'DISTRICT_SECRETARY') return 'District Secretary';
+    if (normalized === 'UNION_SECRETARY') return 'Union Secretary';
+    if (normalized === 'KILAI_SECRETARY') return 'Kilai Secretary';
+    if (normalized === 'JOINT_SECRETARY') return 'Joint Secretary';
+    if (normalized === 'DEPUTY_SECRETARY') return 'Deputy Secretary';
+    if (normalized === 'SECRETARY') return 'Secretary';
+    if (normalized === 'UNION_PRESIDENT') return 'Union President';
+    if (normalized === 'KILAI_PRESIDENT') return 'Kilai President';
+    if (normalized === 'PRESIDENT') return 'President';
+    if (normalized === 'TREASURER') return 'Treasurer';
+    if (normalized === 'VICE_PRESIDENT') return 'Vice President';
+    if (normalized === 'COORDINATOR') return 'Coordinator';
+    if (normalized === 'CO_COORDINATOR') return 'Co-Coordinator';
+    if (normalized === 'MEMBER') return 'Member';
   }
 
   return rawRole
@@ -229,6 +227,7 @@ export const CadreCard: React.FC<CadreCardProps> = ({
   onDrop,
   onDragEnd,
   onView,
+  onPrintApplication,
   onEdit,
   onDelete,
   onMoveSwap,
@@ -261,22 +260,6 @@ export const CadreCard: React.FC<CadreCardProps> = ({
     }
   };
 
-  const handleEditClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (onEdit) {
-      onEdit(e, cadre);
-    }
-  };
-
-  const handleDeleteClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (onDelete) {
-      onDelete(e, cadre.id);
-    }
-  };
-
   const RoleIcon = badgeConfig.icon;
 
   // Area / Location derivation (prioritizes panchayat / village, falls back to cadre.area)
@@ -293,7 +276,9 @@ export const CadreCard: React.FC<CadreCardProps> = ({
           : null;
 
   const displayName = cadre.name
-    ? (locale === 'ta' ? translatePersonNameToTamil(cadre.name) : cadre.name)
+    ? (locale === 'ta'
+        ? (cadre.nameTa || cadre.tamilName || translatePersonNameToTamil(cadre.name))
+        : cadre.name)
     : (locale === 'ta' ? 'பெயரிடப்படாத நிர்வாகி' : 'Unnamed Administrator');
 
   return (
@@ -351,7 +336,7 @@ export const CadreCard: React.FC<CadreCardProps> = ({
           )}
         </div>
 
-        {/* Action Controls (Drag Handle + Edit/Delete/Swap) */}
+        {/* Action Controls (Drag Handle + Actions Dropdown Menu) */}
         <div className="flex items-center gap-1">
           {canDrag && (
             <div
@@ -363,48 +348,15 @@ export const CadreCard: React.FC<CadreCardProps> = ({
             </div>
           )}
 
-          {/* Action Buttons (Move/Swap / Edit / Delete) */}
-          {(onEdit || onDelete || onMoveSwap) && (
-            <div className="flex items-center gap-1 transition-opacity duration-200 opacity-90 sm:opacity-0 sm:group-hover:opacity-100">
-            {onMoveSwap && (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onMoveSwap(e, cadre);
-                }}
-                className="h-7 w-7 rounded-full text-zinc-500 hover:text-amber-600 hover:bg-amber-500/10 dark:hover:bg-amber-500/20 transition-colors"
-                title={locale === 'ta' ? 'பணி மாறுதல் / பதவி பரிமாற்றம்' : 'Move / Swap Role'}
-              >
-                <ArrowLeftRight className="w-3.5 h-3.5" />
-              </Button>
-            )}
-            {onEdit && (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={handleEditClick}
-                className="h-7 w-7 rounded-full text-zinc-500 hover:text-[#8F0A1B] hover:bg-[#8F0A1B]/10 dark:hover:bg-[#8F0A1B]/20 transition-colors"
-                title="Edit administrator"
-              >
-                <Edit2 className="w-3.5 h-3.5" />
-              </Button>
-            )}
-            {onDelete && (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={handleDeleteClick}
-                className="h-7 w-7 rounded-full text-zinc-500 hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20 transition-colors"
-                title="Delete administrator"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </Button>
-            )}
-          </div>
-        )}
+          <CadreActionsMenu
+            cadre={cadre}
+            variant="card"
+            onView={onView}
+            onPrintApplication={onPrintApplication}
+            onMoveSwap={onMoveSwap ? (c) => onMoveSwap({ stopPropagation: () => {}, preventDefault: () => {} } as React.MouseEvent, c) : undefined}
+            onEdit={onEdit}
+            onDelete={onDelete}
+          />
         </div>
       </div>
 

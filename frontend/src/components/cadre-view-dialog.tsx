@@ -16,10 +16,11 @@ import { useBooths } from '@/hooks/use-booths';
 import { useDistricts } from '@/hooks/use-districts';
 import { useState } from 'react';
 import { useLocale } from 'next-intl';
-import { FileText, X } from "lucide-react";
+import { FileText, Printer, X } from "lucide-react";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { translatePersonNameToTamil } from '@/lib/name-translations';
 import { formatDesignation } from '@/components/cadre-card';
+import { KilaiApplicationPrintDialog } from '@/components/kilai-application-print-dialog';
 
 export interface CadreViewDialogProps {
   isOpen: boolean;
@@ -40,11 +41,14 @@ export function CadreViewDialog({
   
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewTitle, setPreviewTitle] = useState<string>('');
+  const [isPrintAppOpen, setIsPrintAppOpen] = useState(false);
 
   if (!cadre) return null;
 
   const displayName = cadre.name
-    ? (locale === 'ta' ? translatePersonNameToTamil(cadre.name) : cadre.name)
+    ? (locale === 'ta'
+        ? (cadre.nameTa || cadre.tamilName || translatePersonNameToTamil(cadre.name))
+        : cadre.name)
     : (locale === 'ta' ? 'நிர்வாகி' : 'Administrator');
 
   const district = districts.find((d: any) => String(d.id) === cadre.districtId);
@@ -248,12 +252,40 @@ export function CadreViewDialog({
             </div>
           )}
 
-          <DialogFooter className="pt-4 border-t">
+          <DialogFooter className="pt-4 border-t gap-2">
+            {cadre.level === 'KILAI' && (
+              <Button
+                type="button"
+                onClick={() => setIsPrintAppOpen(true)}
+                className="bg-[#8F0A1B] hover:bg-[#8F0A1B]/90 text-white font-semibold"
+              >
+                <Printer className="w-4 h-4 mr-2" />
+                {locale === 'ta' ? 'விண்ணப்பப் படிவம் (2026)' : 'Application Form (2026)'}
+              </Button>
+            )}
             <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
           </DialogFooter>
         </div>
       </DialogContent>
     </Dialog>
+
+    <KilaiApplicationPrintDialog
+      isOpen={isPrintAppOpen}
+      onOpenChange={setIsPrintAppOpen}
+      cadres={cadre ? [cadre] : []}
+      context={{
+        districtName: district?.name || cadre?.district?.name,
+        districtNameTa: (district as { translations?: { ta?: { name?: string } } } | undefined)?.translations?.ta?.name,
+        unionName: union?.name || cadre?.union?.name,
+        unionNameTa: (union as { translations?: { ta?: { name?: string } } } | undefined)?.translations?.ta?.name,
+        panchayatName: cadre?.panchayat || cadre?.area,
+        kilaiName: kilai?.name || cadre?.homeKilai?.name,
+        kilaiNameTa:
+          (kilai as { tamilName?: string; translations?: { ta?: { name?: string } } } | undefined)?.tamilName ||
+          (kilai as { translations?: { ta?: { name?: string } } } | undefined)?.translations?.ta?.name,
+        villageName: cadre?.village,
+      }}
+    />
 
     <Dialog open={!!previewUrl} onOpenChange={(open) => !open && setPreviewUrl(null)}>
       <DialogContent className="max-w-[95vw] md:max-w-[80vw] h-[95vh] p-0 flex flex-col border-none overflow-hidden bg-black/95">

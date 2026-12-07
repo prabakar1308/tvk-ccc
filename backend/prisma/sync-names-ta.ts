@@ -1,15 +1,17 @@
 process.loadEnvFile();
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { translatePersonNameToTamil, translateRoleToTamil } from '../src/i18n/name-translations';
+import { translateRoleToTamil } from '../src/i18n/name-translations';
 import { translateOrgUnitNameToTamil } from '../src/i18n/org-unit-translations';
+import { I18nService } from '../src/i18n/i18n.service';
 
 const connectionString = process.env.DATABASE_URL || "postgresql://postgres:pgadmin1234@localhost:5432/tcc?schema=public";
 const adapter = new PrismaPg({ connectionString });
 const prisma = new PrismaClient({ adapter });
+const i18nService = new I18nService();
 
 async function main() {
-  console.log('--- Synchronizing Union Names, Contacts & Cadres to Tamil in Database ---');
+  console.log('--- Synchronizing Union Names, Contacts, Cadres & Kilais to Tamil in Database ---');
 
   // 1. Update Union Names & Contact Names
   const unions = await prisma.union.findMany();
@@ -18,7 +20,9 @@ async function main() {
     const currentTranslations = (union.translations as any) || {};
     const taTranslations = currentTranslations.ta || {};
     const taName = translateOrgUnitNameToTamil(union.name);
-    const taContact = union.contactName ? translatePersonNameToTamil(union.contactName) : taTranslations.contactName;
+    const taContact = union.contactName
+      ? await i18nService.transliterate(union.contactName, 'ta', 'en')
+      : taTranslations.contactName;
 
     console.log(`Union "${union.name}" -> "${taName}", Contact: "${union.contactName}" -> "${taContact}"`);
 
@@ -27,6 +31,10 @@ async function main() {
       data: {
         translations: {
           ...currentTranslations,
+          en: {
+            ...(currentTranslations.en || {}),
+            name: currentTranslations.en?.name || union.name,
+          },
           ta: {
             ...taTranslations,
             name: taName,
@@ -43,7 +51,7 @@ async function main() {
   for (const cadre of cadres) {
     const currentTranslations = (cadre.translations as any) || {};
     const taTranslations = currentTranslations.ta || {};
-    const taName = translatePersonNameToTamil(cadre.name);
+    const taName = await i18nService.transliterate(cadre.name, 'ta', 'en');
     const taRole = cadre.role ? translateRoleToTamil(cadre.role) : null;
 
     console.log(`Cadre "${cadre.name}" (${cadre.role || 'Member'}) -> "${taName}" (${taRole || ''})`);
@@ -53,6 +61,10 @@ async function main() {
       data: {
         translations: {
           ...currentTranslations,
+          en: {
+            ...(currentTranslations.en || {}),
+            name: currentTranslations.en?.name || cadre.name,
+          },
           ta: {
             ...taTranslations,
             name: taName,
@@ -69,23 +81,29 @@ async function main() {
   for (const kilai of kilais) {
     const currentTranslations = (kilai.translations as any) || {};
     const taTranslations = currentTranslations.ta || {};
-    const taSec = kilai.secretaryName ? translatePersonNameToTamil(kilai.secretaryName) : taTranslations.secretaryName;
+    const taName = await i18nService.transliterate(kilai.name, 'ta', 'en');
+    const taSec = kilai.secretaryName
+      ? await i18nService.transliterate(kilai.secretaryName, 'ta', 'en')
+      : taTranslations.secretaryName;
 
-    if (taSec) {
-      console.log(`Kilai "${kilai.name}" Secretary: "${kilai.secretaryName}" -> "${taSec}"`);
-      await prisma.kilai.update({
-        where: { id: kilai.id },
-        data: {
-          translations: {
-            ...currentTranslations,
-            ta: {
-              ...taTranslations,
-              ...(taSec ? { secretaryName: taSec } : {}),
-            },
+    console.log(`Kilai "${kilai.name}" -> "${taName}"${taSec ? `, Secretary: "${taSec}"` : ''}`);
+    await prisma.kilai.update({
+      where: { id: kilai.id },
+      data: {
+        translations: {
+          ...currentTranslations,
+          en: {
+            ...(currentTranslations.en || {}),
+            name: currentTranslations.en?.name || kilai.name,
+          },
+          ta: {
+            ...taTranslations,
+            name: taName,
+            ...(taSec ? { secretaryName: taSec } : {}),
           },
         },
-      });
-    }
+      },
+    });
   }
 
   console.log('\n✅ Names synchronization completed successfully!');

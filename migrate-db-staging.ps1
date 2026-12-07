@@ -9,11 +9,11 @@ param(
 $ErrorActionPreference = "Stop"
 
 $ProjectId = "tvk-command-centre-uat"
-$Region = "asia-south1"
+$Region = "us-central1"
 $ServiceName = "tcc-backend-staging"
 $JobName = "tcc-migrate-staging"
-$GarLocation = "asia-south1-docker.pkg.dev"
-$Repository = "tcc-repo"
+$GarLocation = "us-central1-docker.pkg.dev"
+$Repository = "tcc-repo-us"
 
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host "Starting Staging Database Migration" -ForegroundColor Cyan
@@ -35,12 +35,6 @@ if ([string]::IsNullOrWhiteSpace($DbUrl)) {
     Write-Host "Error: Could not find DATABASE_URL in backend/.env.staging." -ForegroundColor Red
     Write-Host "Please ensure it is set and try again." -ForegroundColor Red
     exit 1
-}
-
-# Extract Cloud SQL Instance connection name if using /cloudsql/
-$CloudSqlInstance = "tvk-command-centre-uat:asia-south1:tcc-postgres-staging"
-if ($DbUrl -match "/cloudsql/([^/?&]+)") {
-    $CloudSqlInstance = $matches[1]
 }
 
 # 2. Determine Image Tag and Image
@@ -78,7 +72,9 @@ if ($jobExists) {
         --project $ProjectId `
         --command="npx,prisma,db,execute,--file,$MigrationFile" `
         --set-env-vars="DATABASE_URL=$DbUrl" `
-        --set-cloudsql-instances=$CloudSqlInstance `
+        --network=default `
+        --subnet=default `
+        --vpc-egress=private-ranges-only `
         --quiet
 } else {
     gcloud run jobs create $JobName `
@@ -87,7 +83,9 @@ if ($jobExists) {
         --project $ProjectId `
         --command="npx,prisma,db,execute,--file,$MigrationFile" `
         --set-env-vars="DATABASE_URL=$DbUrl" `
-        --set-cloudsql-instances=$CloudSqlInstance `
+        --network=default `
+        --subnet=default `
+        --vpc-egress=private-ranges-only `
         --quiet
 }
 
@@ -125,21 +123,36 @@ if (-not [string]::IsNullOrWhiteSpace($SeedScript)) {
 # 7. Optionally Deploy Backend Service
 if ($DeployService) {
     Write-Host "`nDeploying Backend Service to Cloud Run with Image: $Image..." -ForegroundColor Green
-    $BackendEnvArgs = ""
+    $BackendVars = @()
     if (Test-Path "backend/.env.staging") {
-        $BackendVars = @()
         foreach ($line in Get-Content "backend/.env.staging") {
-            if (-not [string]::IsNullOrWhiteSpace($line) -and $line -notmatch "^#") {
-                $BackendVars += $line
+            $trimmed = $line.Trim()
+            if (-not [string]::IsNullOrWhiteSpace($trimmed) -and $trimmed -notmatch "^#") {
+                $parts = $trimmed -split "=", 2
+                if ($parts.Count -eq 2) {
+                    $key = $parts[0].Trim()
+                    $val = $parts[1].Trim().Trim('"').Trim("'")
+                    $BackendVars += "$key=$val"
+                }
             }
         }
-        if ($BackendVars.Count -gt 0) {
-            $joined = $BackendVars -join ","
-            $BackendEnvArgs = "--set-env-vars=`"$joined`""
-        }
     }
-    $cmd = "gcloud run deploy $ServiceName --image $Image --region $Region --project $ProjectId --quiet $BackendEnvArgs"
-    Invoke-Expression $cmd
+    $deployArgs = @(
+        "run", "deploy", $ServiceName,
+        "--image", $Image,
+        "--region", $Region,
+        "--project", $ProjectId,
+        "--network", "default",
+        "--subnet", "default",
+        "--vpc-egress", "private-ranges-only",
+        "--max-instances", "3",
+        "--allow-unauthenticated",
+        "--quiet"
+    )
+    if ($BackendVars.Count -gt 0) {
+        $deployArgs += "--set-env-vars=$($BackendVars -join ',')"
+    }
+    & gcloud @deployArgs
 }
 
 Write-Host "`n========================================" -ForegroundColor Green

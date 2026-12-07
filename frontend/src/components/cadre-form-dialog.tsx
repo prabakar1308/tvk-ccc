@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -15,11 +15,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { Upload, FileText, X, Camera, AlertCircle, Check, ChevronsUpDown, Trash2, CreditCard } from "lucide-react";
+import { Upload, FileText, X, Camera, AlertCircle, Check, ChevronsUpDown, Trash2, CreditCard, Sparkles, Loader2 } from "lucide-react";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { cn } from "@/lib/utils";
 import { CreateCadreDto } from '@/services/api/cadres';
 import { uploadApi } from '@/services/api/upload';
+import { i18nApi } from '@/services/api/i18n';
 import { useCreateCadre, useUpdateCadre } from '@/hooks/use-cadres';
 import { useDistricts } from '@/hooks/use-districts';
 import { useUnions } from '@/hooks/use-unions';
@@ -31,6 +32,7 @@ import { isExecutiveCommitteeRole } from '@/lib/name-translations';
 
 export interface CadreFormData {
   name: string;
+  nameTa?: string | null;
   memberId: string;
   phone?: string | null;
   role?: string | null;
@@ -104,6 +106,7 @@ export function CadreFormDialog({
 
   const initialFormData: CadreFormData = {
     name: '',
+    nameTa: '',
     memberId: '',
     phone: '',
     role: defaultRole || '',
@@ -199,18 +202,92 @@ export function CadreFormDialog({
     membershipCard?: File;
   }>({});
   const [isUploading, setIsUploading] = useState(false);
+  const [isTranslating, setIsTranslating] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const translationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isNameTaManuallyEditedRef = useRef(false);
 
+  const transliterateNameToTa = (enText: string) => {
+    const trimmed = enText.trim();
+    if (!trimmed || /[\u0B80-\u0BFF]/.test(trimmed)) return;
+    if (translationTimerRef.current) clearTimeout(translationTimerRef.current);
+    setIsTranslating(true);
+    translationTimerRef.current = setTimeout(async () => {
+      const taResult = await i18nApi.transliterate(trimmed, 'ta', 'en');
+      if (taResult && !isNameTaManuallyEditedRef.current) {
+        setFormData((prev) => ({
+          ...prev,
+          nameTa: taResult,
+        }));
+      }
+      setIsTranslating(false);
+    }, 350);
+  };
 
+  const handleNameChange = (val: string) => {
+    const isTa = /[\u0B80-\u0BFF]/.test(val);
+    if (isTa) {
+      isNameTaManuallyEditedRef.current = true;
+      setFormData((prev) => ({
+        ...prev,
+        nameTa: val,
+      }));
+      if (val.trim().length >= 2) {
+        if (translationTimerRef.current) clearTimeout(translationTimerRef.current);
+        setIsTranslating(true);
+        translationTimerRef.current = setTimeout(async () => {
+          const enResult = await i18nApi.transliterate(val, 'en', 'ta');
+          if (enResult) {
+            setFormData((prev) => ({
+              ...prev,
+              name: enResult,
+            }));
+          }
+          setIsTranslating(false);
+        }, 350);
+      }
+      return;
+    }
+
+    setFormData((prev) => ({
+      ...prev,
+      name: val,
+    }));
+
+    if (!isNameTaManuallyEditedRef.current && val.trim().length >= 2) {
+      transliterateNameToTa(val);
+    } else if (!val.trim() && !isNameTaManuallyEditedRef.current) {
+      setFormData((prev) => ({ ...prev, nameTa: '' }));
+    }
+  };
+
+  const handleNameTaChange = (val: string) => {
+    isNameTaManuallyEditedRef.current = val.trim().length > 0;
+    setFormData((prev) => ({
+      ...prev,
+      nameTa: val,
+    }));
+  };
+
+  useEffect(() => {
+    return () => {
+      if (translationTimerRef.current) clearTimeout(translationTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
       setErrorMessage(null);
+      setIsTranslating(false);
+      isNameTaManuallyEditedRef.current = false;
+      if (translationTimerRef.current) clearTimeout(translationTimerRef.current);
       if (editingId) {
         const cadre = cadres.find((c) => c.id === editingId);
         if (cadre) {
+          const savedNameTa = cadre.nameTa || cadre.tamilName || '';
           setFormData({
             name: cadre.name || '',
+            nameTa: savedNameTa,
             memberId: cadre.memberId || '',
             phone: cadre.phone || '',
             role: cadre.role || '',
@@ -232,6 +309,9 @@ export function CadreFormDialog({
             area: cadre.area || '',
             boothNo: cadre.boothNo || '',
           });
+          if (!savedNameTa && cadre.name) {
+            transliterateNameToTa(cadre.name);
+          }
         }
       } else {
         setFormData({ 
@@ -342,9 +422,11 @@ export function CadreFormDialog({
       const cleanMemberId = trimmedMemberId;
       const cleanVoterId = cleanMemberId;
 
+      const trimmedNameTa = formData.nameTa?.trim();
       const finalData: any = {
         ...formData,
         name: trimmedName,
+        nameTa: trimmedNameTa || undefined,
         memberId: cleanMemberId,
         voterId: cleanVoterId,
         phone: trimmedPhone || undefined,
@@ -444,14 +526,53 @@ export function CadreFormDialog({
           )}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Name *</Label>
+              <Label htmlFor="name">Name (English) *</Label>
               <Input 
                 id="name" 
                 placeholder="Full Name"
                 value={formData.name}
-                onChange={(e) => setFormData({...formData, name: e.target.value})}
+                onChange={(e) => handleNameChange(e.target.value)}
                 required 
               />
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="nameTa" className="flex items-center gap-1.5">
+                  <span>Name (Tamil)</span>
+                  {isTranslating ? (
+                    <Loader2 className="w-3 h-3 text-primary animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3 h-3 text-amber-500" />
+                  )}
+                </Label>
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200 border border-amber-200 dark:border-amber-800 font-semibold">
+                  TA
+                </span>
+              </div>
+              <Input 
+                id="nameTa" 
+                placeholder="தமிழ் பெயர்"
+                value={formData.nameTa || ''}
+                onChange={(e) => handleNameTaChange(e.target.value)}
+              />
+            </div>
+            
+
+            <div className="space-y-2">
+              <Label htmlFor="gender">Gender</Label>
+              <Select 
+                value={formData.gender || 'Male'} 
+                onValueChange={(val) => setFormData({ ...formData, gender: val })}
+              >
+                <SelectTrigger id="gender" className="w-full">
+                  <SelectValue placeholder="Select gender" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Male">Male</SelectItem>
+                  <SelectItem value="Female">Female</SelectItem>
+                  <SelectItem value="3rd Gender">3rd Gender</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
               <Label htmlFor="phone">Phone No *</Label>
@@ -462,7 +583,7 @@ export function CadreFormDialog({
                 onChange={(e) => setFormData({...formData, phone: e.target.value})}
                 required
               />
-              <p className="text-[10.5px] text-muted-foreground">Same number can be used for multiple cadres</p>
+              {/* <p className="text-[10.5px] text-muted-foreground">Same number can be used for multiple cadres</p> */}
             </div>
             <div className="space-y-2">
               <Label htmlFor="memberId">Member ID / Voter ID *</Label>
@@ -653,23 +774,6 @@ export function CadreFormDialog({
                 onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })}
                 className="w-full"
               />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="gender">Gender</Label>
-              <Select 
-                value={formData.gender || 'Male'} 
-                onValueChange={(val) => setFormData({ ...formData, gender: val })}
-              >
-                <SelectTrigger id="gender" className="w-full">
-                  <SelectValue placeholder="Select gender" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Male">Male</SelectItem>
-                  <SelectItem value="Female">Female</SelectItem>
-                  <SelectItem value="3rd Gender">3rd Gender</SelectItem>
-                </SelectContent>
-              </Select>
             </div>
 
             <div className="space-y-2 flex flex-col">

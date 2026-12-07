@@ -1,9 +1,9 @@
 $ErrorActionPreference = "Stop"
 
 $ProjectId = "tvk-command-centre-uat"
-$Region = "asia-south1"
-$GarLocation = "asia-south1-docker.pkg.dev"
-$Repository = "tcc-repo"
+$Region = "us-central1"
+$GarLocation = "us-central1-docker.pkg.dev"
+$Repository = "tcc-repo-us"
 
 # Use the git commit hash for the tag if available, otherwise use 'latest'
 try {
@@ -30,24 +30,38 @@ Write-Host "Remotely building Backend Image using Google Cloud Build..." -Foregr
 gcloud builds submit ./backend --tag $BackendImage --project $ProjectId --quiet
 
 Write-Host "Parsing backend/.env.staging..." -ForegroundColor Gray
-$BackendEnvArgs = ""
+$BackendVars = @()
 if (Test-Path "backend/.env.staging") {
-    $BackendVars = @()
     foreach ($line in Get-Content "backend/.env.staging") {
-        if (-not [string]::IsNullOrWhiteSpace($line) -and $line -notmatch "^#") {
-            $BackendVars += $line
+        $trimmed = $line.Trim()
+        if (-not [string]::IsNullOrWhiteSpace($trimmed) -and $trimmed -notmatch "^#") {
+            $parts = $trimmed -split "=", 2
+            if ($parts.Count -eq 2) {
+                $key = $parts[0].Trim()
+                $val = $parts[1].Trim().Trim('"').Trim("'")
+                $BackendVars += "$key=$val"
+            }
         }
-    }
-    if ($BackendVars.Count -gt 0) {
-        $joined = $BackendVars -join ","
-        $BackendEnvArgs = "--set-env-vars=`"$joined`""
     }
 }
 
 Write-Host "Deploying Backend to Cloud Run..." -ForegroundColor Green
-# using Invoke-Expression to handle optional arguments
-$cmd = "gcloud run deploy tcc-backend-staging --image $BackendImage --region $Region --project $ProjectId --quiet $BackendEnvArgs"
-Invoke-Expression $cmd
+$deployArgs = @(
+    "run", "deploy", "tcc-backend-staging",
+    "--image", $BackendImage,
+    "--region", $Region,
+    "--project", $ProjectId,
+    "--network", "default",
+    "--subnet", "default",
+    "--vpc-egress", "private-ranges-only",
+    "--max-instances", "3",
+    "--allow-unauthenticated",
+    "--quiet"
+)
+if ($BackendVars.Count -gt 0) {
+    $deployArgs += "--set-env-vars=$($BackendVars -join ',')"
+}
+& gcloud @deployArgs
 
 Write-Host "`n========================================" -ForegroundColor Green
 Write-Host "✅ Backend Deployment to Staging Complete!" -ForegroundColor Green
