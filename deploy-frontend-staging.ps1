@@ -1,9 +1,9 @@
 $ErrorActionPreference = "Stop"
 
 $ProjectId = "tvk-command-centre-uat"
-$Region = "asia-south1"
-$GarLocation = "asia-south1-docker.pkg.dev"
-$Repository = "tcc-repo"
+$Region = "us-central1"
+$GarLocation = "us-central1-docker.pkg.dev"
+$Repository = "tcc-repo-us"
 
 # Use the git commit hash for the tag if available, otherwise use 'latest'
 try {
@@ -51,6 +51,7 @@ $deployArgs = @(
     "--image", $FrontendImage,
     "--region", $Region,
     "--project", $ProjectId,
+    "--max-instances", "3",
     "--allow-unauthenticated",
     "--quiet"
 )

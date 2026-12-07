@@ -5,9 +5,9 @@ param(
 $ErrorActionPreference = "Stop"
 
 $ProjectId = "tvk-command-centre-uat"
-$Region = "asia-south1"
-$GarLocation = "asia-south1-docker.pkg.dev"
-$Repository = "tcc-repo"
+$Region = "us-central1"
+$GarLocation = "us-central1-docker.pkg.dev"
+$Repository = "tcc-repo-us"
 
 # Use the git commit hash for the tag if available, otherwise use 'latest'
 try {
@@ -61,6 +61,11 @@ $backendDeployArgs = @(
     "--image", $BackendImage,
     "--region", $Region,
     "--project", $ProjectId,
+    "--network", "default",
+    "--subnet", "default",
+    "--vpc-egress", "private-ranges-only",
+    "--max-instances", "3",
+    "--allow-unauthenticated",
     "--quiet"
 )
 if ($BackendVars.Count -gt 0) {
@@ -98,6 +103,7 @@ $frontendDeployArgs = @(
     "--image", $FrontendImage,
     "--region", $Region,
     "--project", $ProjectId,
+    "--max-instances", "3",
     "--allow-unauthenticated",
     "--quiet"
 )
