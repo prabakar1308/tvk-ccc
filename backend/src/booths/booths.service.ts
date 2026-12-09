@@ -342,9 +342,102 @@ export class BoothsService {
     };
   }
 
+  private readonly agentAssignmentInclude = {
+    cadre: {
+      include: {
+        homeKilai: true,
+        union: true,
+        district: true,
+      },
+    },
+    boothAgent: {
+      include: {
+        union: true,
+        panchayatRel: true,
+        villageRel: true,
+      },
+    },
+    election: true,
+  };
+
+  private mapAssignmentToAgent(a: any) {
+    const person = a.cadre || a.boothAgent;
+    if (!person) return null;
+    return {
+      ...person,
+      agentType: a.cadre ? 'CADRE' : 'BOOTH_AGENT',
+      cadreId: a.cadreId || null,
+      boothAgentId: a.boothAgentId || null,
+      assignmentRole: a.role,
+      assignmentId: a.id,
+      electionId: a.electionId,
+      blaFormUrl: a.blaFormUrl,
+      assignmentNotes: a.notes,
+    };
+  }
+
+  private enrichBoothWithAgents(booth: any, currentElection: any) {
+    let latestAgents: any[] = [];
+    if (currentElection) {
+      const assignments = (booth.agentAssignments || []).filter(
+        (a: any) => a.electionId === currentElection.id,
+      );
+      if (assignments.length > 0) {
+        latestAgents = assignments
+          .map((a: any) => this.mapAssignmentToAgent(a))
+          .filter(Boolean);
+      }
+    }
+
+    if (latestAgents.length === 0 && booth.agentAssignments && booth.agentAssignments.length > 0) {
+      latestAgents = booth.agentAssignments
+        .map((a: any) => this.mapAssignmentToAgent(a))
+        .filter(Boolean);
+    }
+
+    if (latestAgents.length === 0 && booth.agents && booth.agents.length > 0) {
+      latestAgents = booth.agents.map((a: any) => ({
+        ...a,
+        agentType: a.agentType || 'CADRE',
+      }));
+    }
+
+    const agentsMap = new Map<string, any>();
+    latestAgents.forEach((a: any) => {
+      if (a?.id) agentsMap.set(`${a.agentType || 'CADRE'}:${a.id}`, a);
+    });
+    (booth.agents || []).forEach((a: any) => {
+      const key = `CADRE:${a?.id}`;
+      if (a?.id && !agentsMap.has(key)) {
+        agentsMap.set(key, { ...a, agentType: 'CADRE' });
+      }
+    });
+    const allAgents = Array.from(agentsMap.values());
+
+    return {
+      ...booth,
+      latestElection: currentElection,
+      latestAgents,
+      agents: allAgents,
+      _count: {
+        ...((booth as any)._count || {}),
+        agents: allAgents.length,
+      },
+    };
+  }
+
   private async sanitizeBoothData(dto: any) {
     const { kilaiIds, agentIds, villageIds, agents, ...rawBoothData } = dto;
     const boothData = { ...rawBoothData };
+
+    let validCadreIds = agentIds;
+    if (Array.isArray(agentIds) && agentIds.length > 0) {
+      const existingCadres = await this.prisma.cadre.findMany({
+        where: { id: { in: agentIds } },
+        select: { id: true },
+      });
+      validCadreIds = existingCadres.map((c) => c.id);
+    }
 
     if ('unionId' in boothData) {
       const trimmed =
@@ -388,7 +481,7 @@ export class BoothsService {
     return {
       boothData,
       kilaiIds,
-      agentIds,
+      agentIds: validCadreIds,
       villageIds,
     };
   }
@@ -434,16 +527,7 @@ export class BoothsService {
           orderBy: { electionYear: 'desc' },
         },
         agentAssignments: {
-          include: {
-            cadre: {
-              include: {
-                homeKilai: true,
-                union: true,
-                district: true,
-              },
-            },
-            election: true,
-          },
+          include: this.agentAssignmentInclude,
         },
       },
     });
@@ -478,83 +562,20 @@ export class BoothsService {
             orderBy: { electionYear: 'desc' },
           },
           agentAssignments: {
-            include: {
-              cadre: {
-                include: {
-                  homeKilai: true,
-                  union: true,
-                  district: true,
-                },
-              },
-              election: true,
-            },
+            include: this.agentAssignmentInclude,
           },
         },
       }),
-      this.prisma.election.findFirst({
+      (await this.prisma.election.findFirst({
         where: { isCurrent: true },
-      }) ||
-        this.prisma.election.findFirst({
+      })) ||
+        (await this.prisma.election.findFirst({
           orderBy: { year: 'desc' },
-        }),
+        })),
     ]);
 
     // Attach latestElection and latestAgents to each booth
-    const mapped = booths.map((b) => {
-      let latestAgents: any[] = [];
-      if (currentElection) {
-        const assignments = (b.agentAssignments || []).filter(
-          (a) => a.electionId === currentElection.id,
-        );
-        if (assignments.length > 0) {
-          latestAgents = assignments.map((a) => ({
-            ...a.cadre,
-            assignmentRole: a.role,
-            assignmentId: a.id,
-            blaFormUrl: a.blaFormUrl,
-            assignmentNotes: a.notes,
-          }));
-        }
-      }
-
-      // If no assignments for current election yet, fallback to any assignments
-      if (latestAgents.length === 0 && b.agentAssignments && b.agentAssignments.length > 0) {
-        latestAgents = b.agentAssignments.map((a: any) => ({
-          ...a.cadre,
-          assignmentRole: a.role,
-          assignmentId: a.id,
-          blaFormUrl: a.blaFormUrl,
-          assignmentNotes: a.notes,
-        }));
-      }
-
-      // If no assignments at all, fallback to legacy booth.agents
-      if (latestAgents.length === 0 && b.agents && b.agents.length > 0) {
-        latestAgents = b.agents;
-      }
-
-      const agentsMap = new Map<string, any>();
-      latestAgents.forEach((a: any) => {
-        if (a?.id) agentsMap.set(a.id, a);
-      });
-      (b.agents || []).forEach((a: any) => {
-        if (a?.id && !agentsMap.has(a.id)) {
-          agentsMap.set(a.id, a);
-        }
-      });
-      const allAgents = Array.from(agentsMap.values());
-
-      return {
-        ...b,
-        latestElection: currentElection,
-        latestAgents,
-        agents: allAgents,
-        _count: {
-          ...((b as any)._count || {}),
-          agents: allAgents.length,
-        },
-      };
-    });
+    const mapped = booths.map((b) => this.enrichBoothWithAgents(b, currentElection));
 
     // Use natural alphanumeric sorting so "10" comes after "2"
     return mapped.sort((a, b) =>
@@ -582,81 +603,23 @@ export class BoothsService {
             orderBy: { electionYear: 'desc' },
           },
           agentAssignments: {
-            include: {
-              cadre: {
-                include: {
-                  homeKilai: true,
-                  union: true,
-                  district: true,
-                },
-              },
-              election: true,
-            },
+            include: this.agentAssignmentInclude,
           },
         },
       }),
-      this.prisma.election.findFirst({
+      (await this.prisma.election.findFirst({
         where: { isCurrent: true },
-      }) ||
-        this.prisma.election.findFirst({
+      })) ||
+        (await this.prisma.election.findFirst({
           orderBy: { year: 'desc' },
-        }),
+        })),
     ]);
 
     if (!booth) {
       throw new NotFoundException(`Booth with ID ${id} not found`);
     }
 
-    let latestAgents: any[] = [];
-    if (currentElection) {
-      const assignments = (booth.agentAssignments || []).filter(
-        (a) => a.electionId === currentElection.id,
-      );
-      if (assignments.length > 0) {
-        latestAgents = assignments.map((a) => ({
-          ...a.cadre,
-          assignmentRole: a.role,
-          assignmentId: a.id,
-          blaFormUrl: a.blaFormUrl,
-          assignmentNotes: a.notes,
-        }));
-      }
-    }
-    if (latestAgents.length === 0 && booth.agentAssignments && booth.agentAssignments.length > 0) {
-      latestAgents = booth.agentAssignments.map((a: any) => ({
-        ...a.cadre,
-        assignmentRole: a.role,
-        assignmentId: a.id,
-        blaFormUrl: a.blaFormUrl,
-        assignmentNotes: a.notes,
-      }));
-    }
-
-    if (latestAgents.length === 0 && booth.agents && booth.agents.length > 0) {
-      latestAgents = booth.agents;
-    }
-
-    const agentsMap = new Map<string, any>();
-    latestAgents.forEach((a: any) => {
-      if (a?.id) agentsMap.set(a.id, a);
-    });
-    (booth.agents || []).forEach((a: any) => {
-      if (a?.id && !agentsMap.has(a.id)) {
-        agentsMap.set(a.id, a);
-      }
-    });
-    const allAgents = Array.from(agentsMap.values());
-
-    return {
-      ...booth,
-      latestElection: currentElection,
-      latestAgents,
-      agents: allAgents,
-      _count: {
-        ...((booth as any)._count || {}),
-        agents: allAgents.length,
-      },
-    };
+    return this.enrichBoothWithAgents(booth, currentElection);
   }
 
   async update(id: string, updateBoothDto: UpdateBoothDto) {
@@ -863,16 +826,7 @@ export class BoothsService {
   async getElectionAgents(boothId: string, electionId: string) {
     return this.prisma.boothAgentAssignment.findMany({
       where: { boothId, electionId },
-      include: {
-        cadre: {
-          include: {
-            homeKilai: true,
-            union: true,
-            district: true,
-          },
-        },
-        election: true,
-      },
+      include: this.agentAssignmentInclude,
       orderBy: { createdAt: 'asc' },
     });
   }
@@ -883,7 +837,9 @@ export class BoothsService {
     cadreIdsOrAgents:
       | string[]
       | Array<{
-          cadreId: string;
+          cadreId?: string;
+          boothAgentId?: string;
+          agentType?: 'CADRE' | 'BOOTH_AGENT';
           role?: string;
           blaFormUrl?: string | null;
           notes?: string;
@@ -898,32 +854,44 @@ export class BoothsService {
     });
 
     if (Array.isArray(cadreIdsOrAgents) && cadreIdsOrAgents.length > 0) {
-      const data = cadreIdsOrAgents.map((item) => {
-        if (typeof item === 'string') {
+      const data = cadreIdsOrAgents
+        .map((item) => {
+          if (typeof item === 'string') {
+            return {
+              boothId,
+              electionId,
+              cadreId: item,
+              boothAgentId: null,
+              role: defaultRole || 'Booth Agent',
+              blaFormUrl: null,
+              notes: null,
+            };
+          }
+          const isBoothAgent =
+            Boolean(item.boothAgentId) || item.agentType === 'BOOTH_AGENT';
+          const cadreId = !isBoothAgent ? item.cadreId || null : null;
+          const boothAgentId = isBoothAgent ? item.boothAgentId || null : null;
+          if (!cadreId && !boothAgentId) return null;
+
           return {
             boothId,
             electionId,
-            cadreId: item,
-            role: defaultRole || 'Booth Agent',
-            blaFormUrl: null,
-            notes: null,
+            cadreId,
+            boothAgentId,
+            role: item.role || defaultRole || 'Booth Agent',
+            blaFormUrl: item.blaFormUrl || null,
+            notes: item.notes || null,
           };
-        }
-        return {
-          boothId,
-          electionId,
-          cadreId: item.cadreId,
-          role: item.role || defaultRole || 'Booth Agent',
-          blaFormUrl: item.blaFormUrl || null,
-          notes: item.notes || null,
-        };
-      });
+        })
+        .filter((row): row is NonNullable<typeof row> => row !== null);
 
       // Create new assignments
-      await this.prisma.boothAgentAssignment.createMany({
-        data,
-        skipDuplicates: true,
-      });
+      if (data.length > 0) {
+        await this.prisma.boothAgentAssignment.createMany({
+          data,
+          skipDuplicates: true,
+        });
+      }
     }
 
     return this.getElectionAgents(boothId, electionId);
@@ -932,18 +900,52 @@ export class BoothsService {
   async addElectionAgent(
     boothId: string,
     electionId: string,
-    cadreId: string,
+    target: string | { cadreId?: string; boothAgentId?: string },
     role?: string,
     blaFormUrl?: string | null,
     notes?: string,
   ) {
     await this.findOne(boothId);
 
+    const cadreId = typeof target === 'string' ? target : target?.cadreId;
+    const boothAgentId =
+      typeof target === 'string' ? undefined : target?.boothAgentId;
+
+    if (!cadreId && !boothAgentId) {
+      throw new NotFoundException('Either cadreId or boothAgentId is required');
+    }
+
+    if (boothAgentId) {
+      return this.prisma.boothAgentAssignment.upsert({
+        where: {
+          boothId_boothAgentId_electionId: {
+            boothId,
+            boothAgentId,
+            electionId,
+          },
+        },
+        update: {
+          ...(role !== undefined ? { role } : {}),
+          ...(blaFormUrl !== undefined ? { blaFormUrl } : {}),
+          ...(notes !== undefined ? { notes } : {}),
+        },
+        create: {
+          boothId,
+          electionId,
+          boothAgentId,
+          role: role || 'Booth Agent',
+          blaFormUrl: blaFormUrl || null,
+          notes: notes || null,
+        },
+        include: this.agentAssignmentInclude,
+      });
+    }
+
     return this.prisma.boothAgentAssignment.upsert({
       where: {
         boothId_cadreId_electionId: {
           boothId,
-          cadreId,
+          cadreId: cadreId!,
           electionId,
         },
       },
@@ -955,42 +957,36 @@ export class BoothsService {
       create: {
         boothId,
         electionId,
-        cadreId,
+        cadreId: cadreId!,
         role: role || 'Booth Agent',
         blaFormUrl: blaFormUrl || null,
         notes: notes || null,
       },
-      include: {
-        cadre: {
-          include: {
-            homeKilai: true,
-            union: true,
-            district: true,
-          },
-        },
-        election: true,
-      },
+      include: this.agentAssignmentInclude,
     });
   }
 
   async updateElectionAgent(
     boothId: string,
     electionId: string,
-    cadreId: string,
+    agentId: string,
     data: {
       role?: string;
       blaFormUrl?: string | null;
       notes?: string;
       newCadreId?: string;
+      newBoothAgentId?: string;
     },
   ) {
-    const existing = await this.prisma.boothAgentAssignment.findUnique({
+    const existing = await this.prisma.boothAgentAssignment.findFirst({
       where: {
-        boothId_cadreId_electionId: {
-          boothId,
-          cadreId,
-          electionId,
-        },
+        boothId,
+        electionId,
+        OR: [
+          { id: agentId },
+          { cadreId: agentId },
+          { boothAgentId: agentId },
+        ],
       },
     });
 
@@ -998,8 +994,10 @@ export class BoothsService {
       throw new NotFoundException('Booth agent assignment not found');
     }
 
-    if (data.newCadreId && data.newCadreId !== cadreId) {
-      // Cadre is changed, delete previous and create new
+    if (
+      (data.newCadreId && data.newCadreId !== existing.cadreId) ||
+      (data.newBoothAgentId && data.newBoothAgentId !== existing.boothAgentId)
+    ) {
       await this.prisma.boothAgentAssignment.delete({
         where: { id: existing.id },
       });
@@ -1008,22 +1006,14 @@ export class BoothsService {
         data: {
           boothId,
           electionId,
-          cadreId: data.newCadreId,
+          cadreId: data.newCadreId || null,
+          boothAgentId: data.newCadreId ? null : data.newBoothAgentId || null,
           role: data.role ?? existing.role,
           blaFormUrl:
             data.blaFormUrl !== undefined ? data.blaFormUrl : existing.blaFormUrl,
           notes: data.notes ?? existing.notes,
         },
-        include: {
-          cadre: {
-            include: {
-              homeKilai: true,
-              union: true,
-              district: true,
-            },
-          },
-          election: true,
-        },
+        include: this.agentAssignmentInclude,
       });
     }
 
@@ -1034,29 +1024,24 @@ export class BoothsService {
         ...(data.blaFormUrl !== undefined ? { blaFormUrl: data.blaFormUrl } : {}),
         ...(data.notes !== undefined ? { notes: data.notes } : {}),
       },
-      include: {
-        cadre: {
-          include: {
-            homeKilai: true,
-            union: true,
-            district: true,
-          },
-        },
-        election: true,
-      },
+      include: this.agentAssignmentInclude,
     });
   }
 
   async removeElectionAgent(
     boothId: string,
     electionId: string,
-    cadreId: string,
+    agentId: string,
   ) {
     return this.prisma.boothAgentAssignment.deleteMany({
       where: {
         boothId,
         electionId,
-        cadreId,
+        OR: [
+          { id: agentId },
+          { cadreId: agentId },
+          { boothAgentId: agentId },
+        ],
       },
     });
   }

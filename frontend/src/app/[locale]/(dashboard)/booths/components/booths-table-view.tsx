@@ -168,7 +168,7 @@ const BoothTableRow = React.memo(function BoothTableRow({
             {agentsList.map((agent: any, index: number) => {
               const aName =
                 locale === 'ta'
-                  ? translatePersonNameToTamil(agent.name) || agent.name
+                  ? agent.tamilName || agent.nameTa || translatePersonNameToTamil(agent.name) || agent.name
                   : agent.name;
               return (
                 <span

@@ -397,7 +397,7 @@ function BoothsPageContent() {
         .join(' ')
         .toLowerCase();
       const agentsStr = (b.agents || [])
-        .map((a: any) => `${a.name || ''} ${isNumeric && numericQuery.length < 4 ? '' : a.phone || ''}`)
+        .map((a: any) => `${a.name || ''} ${a.tamilName || ''} ${isNumeric && numericQuery.length < 4 ? '' : a.phone || ''}`)
         .join(' ')
         .toLowerCase();
 
@@ -615,8 +615,8 @@ function BoothsPageContent() {
         thirdGenderCount: booth.thirdGenderCount || 0,
         totalCount: booth.totalCount || 0,
         kilaiIds: booth.kilais?.map((k: any) => k.id) || [],
-        agentIds: booth.agents?.map((a: any) => a.id) || [],
-        agents: booth.agents || [],
+        agentIds: (booth.agents || []).filter((a: any) => a.agentType !== 'BOOTH_AGENT').map((a: any) => a.id),
+        agents: (booth.agents || []).filter((a: any) => a.agentType !== 'BOOTH_AGENT'),
       });
     } else {
       setEditingBooth(null);
@@ -682,17 +682,28 @@ function BoothsPageContent() {
       );
       if (assignments.length > 0) {
         setAssignAgentsSelectedCadres(
-          assignments.map((a: any) => ({
-            ...(a.cadre || a),
-            role: a.role || 'Booth Agent',
-            blaFormUrl: a.blaFormUrl || null,
-            notes: a.notes || '',
-          }))
+          assignments
+            .map((a: any) => {
+              const person = a.cadre || a.boothAgent;
+              if (!person) return null;
+              const isBoothAgent = Boolean(a.boothAgentId || a.boothAgent);
+              return {
+                ...person,
+                agentType: isBoothAgent ? 'BOOTH_AGENT' : 'CADRE',
+                cadreId: a.cadreId || (!isBoothAgent ? person.id : null),
+                boothAgentId: a.boothAgentId || (isBoothAgent ? person.id : null),
+                role: a.role || 'Booth Agent',
+                blaFormUrl: a.blaFormUrl || null,
+                notes: a.notes || '',
+              };
+            })
+            .filter(Boolean)
         );
       } else if (targetElection.isCurrent && booth.agents && booth.agents.length > 0) {
         setAssignAgentsSelectedCadres(
           booth.agents.map((a: any) => ({
             ...a,
+            agentType: a.agentType || (a.boothAgentId && !a.cadreId ? 'BOOTH_AGENT' : 'CADRE'),
             role: a.role || 'Booth Agent',
             blaFormUrl: a.blaFormUrl || null,
             notes: a.notes || '',
@@ -705,6 +716,7 @@ function BoothsPageContent() {
       setAssignAgentsSelectedCadres(
         (booth.agents || []).map((a: any) => ({
           ...a,
+          agentType: a.agentType || (a.boothAgentId && !a.cadreId ? 'BOOTH_AGENT' : 'CADRE'),
           role: a.role || 'Booth Agent',
           blaFormUrl: a.blaFormUrl || null,
           notes: a.notes || '',
@@ -721,12 +733,19 @@ function BoothsPageContent() {
       await assignBoothElectionAgents.mutateAsync({
         boothId: assignAgentsBooth.id,
         electionId: assignAgentsElection.id,
-        agents: assignAgentsSelectedCadres.map((c: any) => ({
-          cadreId: c.id,
-          role: c.role || 'Booth Agent',
-          blaFormUrl: c.blaFormUrl || null,
-          notes: c.notes || null,
-        })),
+        agents: assignAgentsSelectedCadres.map((c: any) => {
+          const isBoothAgent =
+            c.agentType === 'BOOTH_AGENT' || Boolean(c.boothAgentId && !c.cadreId);
+          return {
+            ...(isBoothAgent
+              ? { boothAgentId: c.boothAgentId || c.id }
+              : { cadreId: c.cadreId || c.id }),
+            agentType: isBoothAgent ? ('BOOTH_AGENT' as const) : ('CADRE' as const),
+            role: c.role || 'Booth Agent',
+            blaFormUrl: c.blaFormUrl || null,
+            notes: c.notes || null,
+          };
+        }),
         role: 'Booth Agent',
       });
       setIsAssignAgentsDialogOpen(false);
@@ -741,7 +760,7 @@ function BoothsPageContent() {
       booth,
       election,
       agent,
-      cadreId: agent.cadreId || agent.id,
+      cadreId: agent.cadreId || agent.boothAgentId || agent.id,
       role: agent.assignmentRole || agent.role || 'Booth Agent',
       blaFormUrl: agent.blaFormUrl || null,
       notes: agent.assignmentNotes || agent.notes || '',

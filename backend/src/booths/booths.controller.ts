@@ -120,7 +120,9 @@ export class BoothsController {
     body: {
       cadreIds?: string[];
       agents?: Array<{
-        cadreId: string;
+        cadreId?: string;
+        boothAgentId?: string;
+        agentType?: 'CADRE' | 'BOOTH_AGENT';
         role?: string;
         blaFormUrl?: string | null;
         notes?: string;
@@ -129,7 +131,7 @@ export class BoothsController {
     },
   ) {
     const list =
-      body.agents && body.agents.length > 0
+      body.agents !== undefined
         ? body.agents
         : body.cadreIds || [];
     return this.boothsService.assignElectionAgents(
@@ -147,7 +149,8 @@ export class BoothsController {
     @Param('electionId') electionId: string,
     @Body()
     body: {
-      cadreId: string;
+      cadreId?: string;
+      boothAgentId?: string;
       role?: string;
       blaFormUrl?: string | null;
       notes?: string;
@@ -156,42 +159,43 @@ export class BoothsController {
     return this.boothsService.addElectionAgent(
       id,
       electionId,
-      body.cadreId,
+      { cadreId: body.cadreId, boothAgentId: body.boothAgentId },
       body.role,
       body.blaFormUrl,
       body.notes,
     );
   }
 
-  @Patch(':id/elections/:electionId/agents/:cadreId')
+  @Patch(':id/elections/:electionId/agents/:agentId')
   @RequirePermissions('booths:write')
   updateElectionAgent(
     @Param('id') id: string,
     @Param('electionId') electionId: string,
-    @Param('cadreId') cadreId: string,
+    @Param('agentId') agentId: string,
     @Body()
     body: {
       role?: string;
       blaFormUrl?: string | null;
       notes?: string;
       newCadreId?: string;
+      newBoothAgentId?: string;
     },
   ) {
     return this.boothsService.updateElectionAgent(
       id,
       electionId,
-      cadreId,
+      agentId,
       body,
     );
   }
 
-  @Delete(':id/elections/:electionId/agents/:cadreId')
+  @Delete(':id/elections/:electionId/agents/:agentId')
   @RequirePermissions('booths:write')
   removeElectionAgent(
     @Param('id') id: string,
     @Param('electionId') electionId: string,
-    @Param('cadreId') cadreId: string,
+    @Param('agentId') agentId: string,
   ) {
-    return this.boothsService.removeElectionAgent(id, electionId, cadreId);
+    return this.boothsService.removeElectionAgent(id, electionId, agentId);
   }
 }

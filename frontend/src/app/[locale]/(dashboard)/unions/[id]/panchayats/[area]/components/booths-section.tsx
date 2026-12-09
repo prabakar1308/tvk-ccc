@@ -485,7 +485,7 @@ export function BoothsSection({
                               {agentsList.slice(0, 2).map((agent: any) => {
                                 const aName =
                                   locale === 'ta'
-                                    ? translatePersonNameToTamil(agent.name) || agent.name
+                                    ? agent.tamilName || agent.nameTa || translatePersonNameToTamil(agent.name) || agent.name
                                     : agent.name;
                                 const blaUrl = getAgentBlaUrl(agent);
                                 return (
@@ -794,7 +794,7 @@ export function BoothsSection({
                                     {agentsList.map((agent: any) => {
                                       const agentName =
                                         locale === 'ta'
-                                          ? translatePersonNameToTamil(agent.name) || agent.name
+                                          ? agent.tamilName || agent.nameTa || translatePersonNameToTamil(agent.name) || agent.name
                                           : agent.name;
                                       return (
                                         <div
@@ -1191,7 +1191,7 @@ export function BoothsSection({
                         {agentsList.slice(0, 3).map((agent: any) => {
                           const aName =
                             locale === 'ta'
-                              ? translatePersonNameToTamil(agent.name) || agent.name
+                              ? agent.tamilName || agent.nameTa || translatePersonNameToTamil(agent.name) || agent.name
                               : agent.name;
                           return (
                             <span

@@ -103,14 +103,28 @@ export function BoothInlineDrawerComponent({
 
   const electionAgents =
     assignmentsForElection.length > 0
-      ? assignmentsForElection.map((a: any) => ({
-          ...a.cadre,
-          assignmentRole: a.role,
-          assignmentId: a.id,
-          electionId: a.electionId,
-          blaFormUrl: a.blaFormUrl || a.cadre?.blaFormUrl || a.cadre?.attachments?.blaForm || a.cadre?.attachments?.blaFormUrl || null,
-          assignmentNotes: a.notes,
-        }))
+      ? assignmentsForElection
+          .map((a: any) => {
+            const person = a.cadre || a.boothAgent;
+            if (!person) return null;
+            return {
+              ...person,
+              agentType: a.cadre ? 'CADRE' : 'BOOTH_AGENT',
+              cadreId: a.cadreId || null,
+              boothAgentId: a.boothAgentId || null,
+              assignmentRole: a.role,
+              assignmentId: a.id,
+              electionId: a.electionId,
+              blaFormUrl:
+                a.blaFormUrl ||
+                person?.blaFormUrl ||
+                person?.attachments?.blaForm ||
+                person?.attachments?.blaFormUrl ||
+                null,
+              assignmentNotes: a.notes,
+            };
+          })
+          .filter(Boolean)
       : activeDrawerElection?.isCurrent && booth.agents?.length
       ? booth.agents
       : [];
@@ -366,11 +380,11 @@ export function BoothInlineDrawerComponent({
                 {electionAgents.map((agent: any) => {
                   const agentName =
                     locale === 'ta'
-                      ? translatePersonNameToTamil(agent.name) || agent.name
+                      ? agent.tamilName || agent.nameTa || translatePersonNameToTamil(agent.name) || agent.name
                       : agent.name;
                   return (
                     <div
-                      key={agent.id || agent.name}
+                      key={`${agent.agentType || 'CADRE'}:${agent.id || agent.name}`}
                       className="p-2.5 rounded-xl bg-white dark:bg-zinc-800 border border-gray-200/80 dark:border-zinc-700/80 shadow-2xs flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 group/agent"
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">

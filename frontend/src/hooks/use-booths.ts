@@ -1,7 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   boothApi,
+  boothAgentApi,
   CreateBoothDto,
+  CreateBoothAgentDto,
   CreateBoothElectionResultDto,
   AgentAssignmentPayload,
   BoothDemographicsItem,
@@ -167,7 +169,7 @@ export function useAssignBoothElectionAgents() {
       boothApi.assignElectionAgents(
         boothId,
         electionId,
-        agents && agents.length > 0 ? agents : cadreIds || [],
+        agents !== undefined ? agents : cadreIds || [],
         role,
       ),
     onSuccess: () => {
@@ -194,6 +196,7 @@ export function useUpdateBoothElectionAgent() {
         blaFormUrl?: string | null;
         notes?: string;
         newCadreId?: string;
+        newBoothAgentId?: string;
       };
     }) => boothApi.updateElectionAgent(boothId, electionId, cadreId, data),
     onSuccess: () => {
@@ -210,13 +213,15 @@ export function useAddBoothElectionAgent() {
       boothId,
       electionId,
       cadreId,
+      boothAgentId,
       role,
     }: {
       boothId: string;
       electionId: string;
-      cadreId: string;
+      cadreId?: string;
+      boothAgentId?: string;
       role?: string;
-    }) => boothApi.addElectionAgent(boothId, electionId, cadreId, role),
+    }) => boothApi.addElectionAgent(boothId, electionId, { cadreId, boothAgentId }, role),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['booths'] });
     },
@@ -237,6 +242,55 @@ export function useRemoveBoothElectionAgent() {
       cadreId: string;
     }) => boothApi.removeElectionAgent(boothId, electionId, cadreId),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['booths'] });
+    },
+  });
+}
+
+export function useBoothAgents(params?: {
+  search?: string;
+  unionId?: string;
+  panchayatId?: string;
+  villageId?: string;
+  limit?: string | number;
+}) {
+  return useQuery({
+    queryKey: ['booth-agents', params],
+    queryFn: () => boothAgentApi.getAll(params),
+  });
+}
+
+export function useCreateBoothAgent() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: CreateBoothAgentDto) => boothAgentApi.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['booth-agents'] });
+    },
+  });
+}
+
+export function useUpdateBoothAgent() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<CreateBoothAgentDto> }) =>
+      boothAgentApi.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['booth-agents'] });
+      queryClient.invalidateQueries({ queryKey: ['booths'] });
+    },
+  });
+}
+
+export function useDeleteBoothAgent() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => boothAgentApi.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['booth-agents'] });
       queryClient.invalidateQueries({ queryKey: ['booths'] });
     },
   });

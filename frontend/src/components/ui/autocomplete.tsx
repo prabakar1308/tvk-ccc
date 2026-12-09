@@ -167,6 +167,8 @@ export interface MultiAutocompleteProps<T> {
   getOptionLabel: (option: T) => string;
   getOptionValue: (option: T) => string | number;
   renderOption?: (option: T, isSelected: boolean) => React.ReactNode;
+  renderEmpty?: (searchTerm: string, closeDropdown: () => void) => React.ReactNode;
+  renderFooter?: (searchTerm: string, closeDropdown: () => void) => React.ReactNode;
   placeholder?: string;
   debounceTime?: number;
   minChars?: number;
@@ -180,6 +182,8 @@ export function MultiAutocomplete<T>({
   getOptionLabel,
   getOptionValue,
   renderOption,
+  renderEmpty,
+  renderFooter,
   placeholder = 'Search...',
   debounceTime = 300,
   minChars = 3,
@@ -311,32 +315,46 @@ export function MultiAutocomplete<T>({
               Loading...
             </div>
           ) : options.length === 0 ? (
-            <div className="py-6 text-center text-sm sm:text-base text-muted-foreground">
-              No results found.
-            </div>
+            renderEmpty ? (
+              renderEmpty(searchTerm, () => {
+                setIsOpen(false);
+                setSearchTerm('');
+              })
+            ) : (
+              <div className="py-6 text-center text-sm sm:text-base text-muted-foreground">
+                No results found.
+              </div>
+            )
           ) : (
-            options.map((option, index) => {
-              const isSelected = value.some(v => getOptionValue(v) === getOptionValue(option));
-              return (
-                <div
-                  key={`${getOptionValue(option)}-${index}`}
-                  className={`relative flex cursor-default select-none items-center rounded-lg mx-1 px-3 py-2 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground ${
-                    isSelected ? 'bg-accent/50 font-semibold' : ''
-                  }`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleSelect(option);
-                  }}
-                >
-                  <div className="mr-2.5 flex h-4 w-4 items-center justify-center shrink-0 text-primary">
-                    {isSelected && <Check className="h-4 w-4" />}
+            <>
+              {options.map((option, index) => {
+                const isSelected = value.some(v => getOptionValue(v) === getOptionValue(option));
+                return (
+                  <div
+                    key={`${getOptionValue(option)}-${index}`}
+                    className={`relative flex cursor-default select-none items-center rounded-lg mx-1 px-3 py-2 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground ${
+                      isSelected ? 'bg-accent/50 font-semibold' : ''
+                    }`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleSelect(option);
+                    }}
+                  >
+                    <div className="mr-2.5 flex h-4 w-4 items-center justify-center shrink-0 text-primary">
+                      {isSelected && <Check className="h-4 w-4" />}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      {renderOption ? renderOption(option, isSelected) : getOptionLabel(option)}
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    {renderOption ? renderOption(option, isSelected) : getOptionLabel(option)}
-                  </div>
-                </div>
-              );
-            })
+                );
+              })}
+              {renderFooter &&
+                renderFooter(searchTerm, () => {
+                  setIsOpen(false);
+                  setSearchTerm('');
+                })}
+            </>
           )}
         </div>
       )}

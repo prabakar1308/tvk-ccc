@@ -128,6 +128,13 @@ export class PanchayatsService {
                         wing: true,
                       },
                     },
+                    boothAgent: {
+                      include: {
+                        union: true,
+                        panchayatRel: true,
+                        villageRel: true,
+                      },
+                    },
                     election: true,
                   },
                 },
@@ -191,6 +198,13 @@ export class PanchayatsService {
                     district: true,
                     officeBearerRoles: true,
                     wing: true,
+                  },
+                },
+                boothAgent: {
+                  include: {
+                    union: true,
+                    panchayatRel: true,
+                    villageRel: true,
                   },
                 },
                 election: true,
@@ -336,6 +350,21 @@ export class PanchayatsService {
         orderBy: { year: 'desc' },
       }));
 
+    const mapAssignmentToAgent = (a: any) => {
+      const person = a.cadre || a.boothAgent;
+      if (!person) return null;
+      return {
+        ...person,
+        agentType: a.cadre ? 'CADRE' : 'BOOTH_AGENT',
+        cadreId: a.cadreId || null,
+        boothAgentId: a.boothAgentId || null,
+        assignmentRole: a.role,
+        assignmentId: a.id,
+        blaFormUrl: a.blaFormUrl,
+        assignmentNotes: a.notes,
+      };
+    };
+
     const mapBoothAgents = (b: any) => {
       let latestAgents: any[] = [];
       if (currentElection) {
@@ -343,37 +372,26 @@ export class PanchayatsService {
           (a: any) => a.electionId === currentElection.id,
         );
         if (assignments.length > 0) {
-          latestAgents = assignments.map((a: any) => ({
-            ...a.cadre,
-            assignmentRole: a.role,
-            assignmentId: a.id,
-            blaFormUrl: a.blaFormUrl,
-            assignmentNotes: a.notes,
-          }));
+          latestAgents = assignments.map(mapAssignmentToAgent).filter(Boolean);
         }
       }
 
       if (latestAgents.length === 0 && b.agentAssignments && b.agentAssignments.length > 0) {
-        latestAgents = b.agentAssignments.map((a: any) => ({
-          ...a.cadre,
-          assignmentRole: a.role,
-          assignmentId: a.id,
-          blaFormUrl: a.blaFormUrl,
-          assignmentNotes: a.notes,
-        }));
+        latestAgents = b.agentAssignments.map(mapAssignmentToAgent).filter(Boolean);
       }
 
       if (latestAgents.length === 0 && b.agents && b.agents.length > 0) {
-        latestAgents = b.agents;
+        latestAgents = b.agents.map((a: any) => ({ ...a, agentType: a.agentType || 'CADRE' }));
       }
 
       const agentsMap = new Map<string, any>();
       latestAgents.forEach((a: any) => {
-        if (a?.id) agentsMap.set(a.id, a);
+        if (a?.id) agentsMap.set(`${a.agentType || 'CADRE'}:${a.id}`, a);
       });
       (b.agents || []).forEach((a: any) => {
-        if (a?.id && !agentsMap.has(a.id)) {
-          agentsMap.set(a.id, a);
+        const key = `CADRE:${a?.id}`;
+        if (a?.id && !agentsMap.has(key)) {
+          agentsMap.set(key, { ...a, agentType: 'CADRE' });
         }
       });
       const allAgents = Array.from(agentsMap.values());

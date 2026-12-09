@@ -113,6 +113,7 @@ model Union {
   kilais Kilai[]
   cadres Cadre[]
   booths Booth[]
+  boothAgents BoothAgent[]
   activities PartyActivity[]
 
   createdAt DateTime @default(now())
@@ -145,6 +146,7 @@ model Panchayat {
   villages     Village[]
   kilais       Kilai[]
   booths       Booth[]
+  boothAgents  BoothAgent[]
 
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
@@ -167,6 +169,7 @@ model Village {
 
   kilais      Kilai[]   @relation("KilaiVillages")
   booths      Booth[]   @relation("VillageBooths")
+  boothAgents BoothAgent[]
 
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -365,27 +368,61 @@ model Election {
   @@index([isCurrent])
 }
 
+model BoothAgent {
+  id           String     @id @default(uuid())
+  name         String
+  tamilName    String?
+  phone        String
+  panchayat    String?
+  village      String?
+
+  unionId      String?
+  union        Union?     @relation(fields: [unionId], references: [id], onDelete: SetNull)
+
+  panchayatId  String?
+  panchayatRel Panchayat? @relation(fields: [panchayatId], references: [id], onDelete: SetNull)
+
+  villageId    String?
+  villageRel   Village?   @relation(fields: [villageId], references: [id], onDelete: SetNull)
+
+  assignments  BoothAgentAssignment[]
+
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([name])
+  @@index([phone])
+  @@index([unionId])
+  @@index([panchayatId])
+  @@index([villageId])
+}
+
 model BoothAgentAssignment {
-  id          String    @id @default(uuid())
-  boothId     String
-  booth       Booth     @relation(fields: [boothId], references: [id], onDelete: Cascade)
+  id           String      @id @default(uuid())
+  boothId      String
+  booth        Booth       @relation(fields: [boothId], references: [id], onDelete: Cascade)
 
-  cadreId     String
-  cadre       Cadre     @relation(fields: [cadreId], references: [id], onDelete: Cascade)
+  cadreId      String?
+  cadre        Cadre?      @relation(fields: [cadreId], references: [id], onDelete: Cascade)
 
-  electionId  String
-  election    Election  @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  boothAgentId String?
+  boothAgent   BoothAgent? @relation(fields: [boothAgentId], references: [id], onDelete: Cascade)
 
-  role        String?   // "Chief Agent", "Polling Agent", "Relief Agent"
-  blaFormUrl  String?   // Uploaded BLA Form / Appointment Letter image
-  notes       String?
+  electionId   String
+  election     Election    @relation(fields: [electionId], references: [id], onDelete: Cascade)
 
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  role         String?     // "Chief Agent", "Polling Agent", "Relief Agent"
+  blaFormUrl   String?     // Uploaded BLA Form / Appointment Letter image
+  notes        String?
+
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
 
   @@unique([boothId, cadreId, electionId])
+  @@unique([boothId, boothAgentId, electionId])
   @@index([boothId])
   @@index([cadreId])
+  @@index([boothAgentId])
   @@index([electionId])
 }
 

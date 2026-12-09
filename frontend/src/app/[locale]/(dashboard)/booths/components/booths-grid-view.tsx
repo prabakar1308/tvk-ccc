@@ -21,6 +21,7 @@ import {
 import { useLocale, useTranslations } from 'next-intl';
 import { shortenBoothName } from '@/lib/booth-utils';
 import { getOrgUnitName } from '@/lib/org-unit-translations';
+import { translatePersonNameToTamil } from '@/lib/name-translations';
 
 export interface BoothsGridViewProps {
   booths: any[];
@@ -244,12 +245,17 @@ export function BoothsGridViewComponent({
                         : booth.agents || [];
                     return (
                       <div className="flex flex-wrap gap-1.5 min-h-[1.5rem]">
-                        {tileAgents.map((agent: any, index: number) => (
+                        {tileAgents.map((agent: any, index: number) => {
+                          const aName =
+                            locale === 'ta'
+                              ? agent.tamilName || agent.nameTa || translatePersonNameToTamil(agent.name) || agent.name
+                              : agent.name;
+                          return (
                           <span
                             key={index}
                             className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20"
                           >
-                            <span>{agent.name}</span>
+                            <span>{aName}</span>
                             {agent.blaFormUrl && (
                               <button
                                 type="button"
@@ -264,7 +270,8 @@ export function BoothsGridViewComponent({
                               </button>
                             )}
                           </span>
-                        ))}
+                          );
+                        })}
                         {!tileAgents.length && (
                           canEdit ? (
                             <button

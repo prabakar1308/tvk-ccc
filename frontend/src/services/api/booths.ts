@@ -34,21 +34,54 @@ export interface CreateBoothElectionResultDto {
   notes?: string;
 }
 
+export interface BoothAgent {
+  id: string;
+  name: string;
+  tamilName?: string | null;
+  phone: string;
+  unionId?: string | null;
+  union?: any;
+  panchayat?: string | null;
+  panchayatId?: string | null;
+  panchayatRel?: any;
+  village?: string | null;
+  villageId?: string | null;
+  villageRel?: any;
+  agentType?: 'BOOTH_AGENT';
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateBoothAgentDto {
+  name: string;
+  tamilName?: string;
+  phone: string;
+  unionId?: string;
+  panchayat?: string;
+  panchayatId?: string;
+  village?: string;
+  villageId?: string;
+}
+
 export interface BoothAgentAssignment {
   id: string;
   boothId: string;
-  cadreId: string;
+  cadreId?: string | null;
+  boothAgentId?: string | null;
   electionId: string;
   role?: string;
   blaFormUrl?: string | null;
   notes?: string;
   cadre?: any;
+  boothAgent?: BoothAgent | null;
   election?: any;
   createdAt?: string;
 }
 
 export interface AgentAssignmentPayload {
-  cadreId: string;
+  cadreId?: string;
+  boothAgentId?: string;
+  agentType?: 'CADRE' | 'BOOTH_AGENT';
   role?: string;
   blaFormUrl?: string | null;
   notes?: string;
@@ -251,7 +284,7 @@ export const boothApi = {
     role?: string,
   ): Promise<BoothAgentAssignment[]> => {
     const payload =
-      agentsOrCadreIds.length > 0 && typeof agentsOrCadreIds[0] === 'object'
+      agentsOrCadreIds.length === 0 || typeof agentsOrCadreIds[0] === 'object'
         ? { agents: agentsOrCadreIds as AgentAssignmentPayload[], role }
         : { cadreIds: agentsOrCadreIds as string[], role };
     const res = await fetchWithAuth(
@@ -267,16 +300,17 @@ export const boothApi = {
   updateElectionAgent: async (
     boothId: string,
     electionId: string,
-    cadreId: string,
+    agentId: string,
     data: {
       role?: string;
       blaFormUrl?: string | null;
       notes?: string;
       newCadreId?: string;
+      newBoothAgentId?: string;
     },
   ): Promise<BoothAgentAssignment> => {
     const res = await fetchWithAuth(
-      `/api/v1/booths/${boothId}/elections/${electionId}/agents/${cadreId}`,
+      `/api/v1/booths/${boothId}/elections/${electionId}/agents/${agentId}`,
       {
         method: 'PATCH',
         body: JSON.stringify(data),
@@ -285,16 +319,80 @@ export const boothApi = {
     return res.json();
   },
 
-  addElectionAgent: async (boothId: string, electionId: string, cadreId: string, role?: string): Promise<BoothAgentAssignment> => {
+  addElectionAgent: async (
+    boothId: string,
+    electionId: string,
+    target: string | { cadreId?: string; boothAgentId?: string },
+    role?: string,
+  ): Promise<BoothAgentAssignment> => {
+    const body =
+      typeof target === 'string'
+        ? { cadreId: target, role }
+        : { ...target, role };
     const res = await fetchWithAuth(`/api/v1/booths/${boothId}/elections/${electionId}/agents/single`, {
       method: 'POST',
-      body: JSON.stringify({ cadreId, role }),
+      body: JSON.stringify(body),
     });
     return res.json();
   },
 
-  removeElectionAgent: async (boothId: string, electionId: string, cadreId: string): Promise<void> => {
-    await fetchWithAuth(`/api/v1/booths/${boothId}/elections/${electionId}/agents/${cadreId}`, {
+  removeElectionAgent: async (boothId: string, electionId: string, agentId: string): Promise<void> => {
+    await fetchWithAuth(`/api/v1/booths/${boothId}/elections/${electionId}/agents/${agentId}`, {
+      method: 'DELETE',
+    });
+  },
+};
+
+export const boothAgentApi = {
+  getAll: async (params?: {
+    search?: string;
+    unionId?: string;
+    panchayatId?: string;
+    villageId?: string;
+    limit?: string | number;
+  }): Promise<BoothAgent[]> => {
+    const query = new URLSearchParams();
+    if (params?.search) query.append('search', params.search);
+    if (params?.unionId) query.append('unionId', params.unionId);
+    if (params?.panchayatId) query.append('panchayatId', params.panchayatId);
+    if (params?.villageId) query.append('villageId', params.villageId);
+    if (params?.limit !== undefined) query.append('limit', String(params.limit));
+    const qs = query.toString();
+    const res = await fetchWithAuth(`/api/v1/booth-agents${qs ? `?${qs}` : ''}`);
+    return res.json();
+  },
+
+  getById: async (id: string): Promise<BoothAgent> => {
+    const res = await fetchWithAuth(`/api/v1/booth-agents/${id}`);
+    return res.json();
+  },
+
+  create: async (data: CreateBoothAgentDto): Promise<BoothAgent> => {
+    const res = await fetchWithAuth('/api/v1/booth-agents', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Failed to create booth agent');
+    }
+    return res.json();
+  },
+
+  update: async (id: string, data: Partial<CreateBoothAgentDto>): Promise<BoothAgent> => {
+    const res = await fetchWithAuth(`/api/v1/booth-agents/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Failed to update booth agent');
+    }
+    return res.json();
+  },
+
+  delete: async (id: string): Promise<void> => {
+    await fetchWithAuth(`/api/v1/booth-agents/${id}`, {
       method: 'DELETE',
     });
   },

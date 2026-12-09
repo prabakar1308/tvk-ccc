@@ -90,7 +90,7 @@ export function EditAgentDialog({
 
   const agentName =
     locale === 'ta'
-      ? translatePersonNameToTamil(data.agent?.name) || data.agent?.name
+      ? data.agent?.tamilName || data.agent?.nameTa || translatePersonNameToTamil(data.agent?.name) || data.agent?.name
       : data.agent?.name;
 
   return (
@@ -134,9 +134,14 @@ export function EditAgentDialog({
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-gray-900 dark:text-white truncate">{agentName}</p>
-              <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono flex-wrap">
                 {data.agent?.phone && <span>{data.agent.phone}</span>}
                 {data.agent?.memberId && <span>• ID: {data.agent.memberId}</span>}
+                {data.agent?.agentType === 'BOOTH_AGENT' && (data.agent?.village || data.agent?.panchayat) && (
+                  <span className="font-sans">
+                    • {[data.agent.village, data.agent.panchayat].filter(Boolean).join(', ')}
+                  </span>
+                )}
               </div>
             </div>
           </div>
