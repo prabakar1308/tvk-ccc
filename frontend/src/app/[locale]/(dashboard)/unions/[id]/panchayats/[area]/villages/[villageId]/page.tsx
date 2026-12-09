@@ -30,11 +30,14 @@ import { getUnionSlug } from '@/lib/org-unit-translations';
 import { getAreaGeoData, generateDynamicAreaBoundary, translateAreaToEnglish, createAreaSlug } from '@/lib/area-translations';
 import { KilaisSection } from '../../components/kilais-section';
 import { BoothsSection } from '../../components/booths-section';
+import { useUser } from '@/contexts/user-context';
 
 export default function VillageDetailsPage() {
   const locale = useLocale();
   const router = useRouter();
   const params = useParams();
+  const { isSuperAdmin, hasPermission } = useUser();
+  const canEditVillage = isSuperAdmin || hasPermission('unions:write');
 
   const unionId = params?.id as string | undefined;
   const rawAreaParam = params?.area as string | undefined;
@@ -430,15 +433,17 @@ export default function VillageDetailsPage() {
               <span className="text-xs font-mono text-muted-foreground hidden sm:inline-block">
                 {geoData.center[0].toFixed(4)}° N, {geoData.center[1].toFixed(4)}° E
               </span>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setIsPickerOpen(true)}
-                className="h-8 text-xs font-bold border-[#8F0A1B]/30 text-[#8F0A1B] dark:text-[#FFC72C] hover:bg-[#8F0A1B]/10 rounded-xl cursor-pointer"
-              >
-                <MapPin className="w-3.5 h-3.5 mr-1 text-[#8F0A1B]" />
-                {locale === 'ta' ? 'வரைபடத்தில் அமைவிடம் அமை' : 'Pick on Map'}
-              </Button>
+              {canEditVillage && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setIsPickerOpen(true)}
+                  className="h-8 text-xs font-bold border-[#8F0A1B]/30 text-[#8F0A1B] dark:text-[#FFC72C] hover:bg-[#8F0A1B]/10 rounded-xl cursor-pointer"
+                >
+                  <MapPin className="w-3.5 h-3.5 mr-1 text-[#8F0A1B]" />
+                  {locale === 'ta' ? 'வரைபடத்தில் அமைவிடம் அமை' : 'Pick on Map'}
+                </Button>
+              )}
             </div>
           </div>
 
@@ -457,6 +462,7 @@ export default function VillageDetailsPage() {
               kilais={village.kilais || []}
               locale={locale}
               height="450px"
+              readOnly={!canEditVillage}
             />
           </div>
         </div>

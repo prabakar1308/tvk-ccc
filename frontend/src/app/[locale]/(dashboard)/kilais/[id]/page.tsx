@@ -3,14 +3,17 @@
 import { useParams } from 'next/navigation';
 import { useLocale } from 'next-intl';
 import { useKilai } from '@/hooks/use-kilais';
+import { useUser } from '@/contexts/user-context';
 import { getOrgUnitName, getUnitTypeLabel, getUnionSlug } from '@/lib/org-unit-translations';
 import { createAreaSlug } from '@/lib/area-translations';
-import { ArrowLeft, MapPin, Building2, Users, Tent, Phone, Upload, Plus } from 'lucide-react';
+import { ArrowLeft, MapPin, Building2, Users, Tent, Phone, Upload, Plus, Edit2, ShieldCheck, Mail, Lock } from 'lucide-react';
 import { Link, useRouter } from '@/i18n/routing';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { CadreFormDialog } from '@/components/cadre-form-dialog';
 import { CadreViewDialog } from '@/components/cadre-view-dialog';
 import { CadreMoveSwapDialog } from '@/components/cadre-move-swap-dialog';
+import { KilaiSecretaryAccessDialog } from '../components/kilai-secretary-access-dialog';
+import { KilaiEditDialog } from '../components/kilai-edit-dialog';
 import { Button } from '@/components/ui/button';
 import { useQueryClient } from '@tanstack/react-query';
 import { CallConfirmationDialog } from '@/components/shared/call-confirmation-dialog';
@@ -30,6 +33,7 @@ export default function KilaiDetailsPage() {
   const { id } = useParams();
   const locale = useLocale();
   const router = useRouter();
+  const { isSuperAdmin, isKilaiScoped, canEditKilai, canEditKilaiCadres, canDeleteKilaiCadres, canPrintKilaiPdf } = useUser();
   const rawId = decodeURIComponent((id as string) || '');
   const { data: kilai, isLoading } = useKilai(id as string);
 
@@ -47,6 +51,16 @@ export default function KilaiDetailsPage() {
   const [viewingCadre, setViewingCadre] = useState<any | null>(null);
   const [isMoveSwapOpen, setIsMoveSwapOpen] = useState(false);
   const [moveSwapCadre, setMoveSwapCadre] = useState<any | null>(null);
+  const [isSecretaryAccessOpen, setIsSecretaryAccessOpen] = useState(false);
+  const [isEditKilaiOpen, setIsEditKilaiOpen] = useState(false);
+
+  const activeSecretaryAccessCount = useMemo(() => {
+    const cadres = (kilai as any)?.kilaiCadres || [];
+    return cadres.filter(
+      (c: any) =>
+        c.user?.role?.name === 'KILAI_SECRETARY' || c.user?.role?.name === 'KILAI_LEADER',
+    ).length;
+  }, [kilai]);
 
   const handleOpenMoveSwap = (cadre?: any) => {
     setMoveSwapCadre(cadre || null);
@@ -70,34 +84,49 @@ export default function KilaiDetailsPage() {
   if (!kilai) return <div className="p-8 text-center text-red-500 font-bold">{locale === 'ta' ? 'கிளை கிடைக்கவில்லை' : 'Kilai not found'}</div>;
 
   const kilaiData: any = kilai;
+  const canEditThisKilai = canEditKilai(kilaiData.id);
+  const canEditThisKilaiCadres = canEditKilaiCadres(kilaiData.id);
+  const canDeleteThisKilaiCadres = canDeleteKilaiCadres(kilaiData.id);
+  const canMoveSwapCadres = canEditKilaiCadres(kilaiData.id);
+  const canPrintThisKilai = canPrintKilaiPdf(kilaiData.id);
 
   return (
     <div className="space-y-6 sm:space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0 flex-1">
           <Link
             href="/kilais"
-            className="p-2 bg-white rounded-full border shadow-sm hover:bg-gray-50 transition-colors"
+            className="p-2 bg-white rounded-full border shadow-sm hover:bg-gray-50 transition-colors shrink-0 mt-0.5 sm:mt-0"
           >
             <ArrowLeft className="w-5 h-5 text-gray-700" />
           </Link>
-          <div>
-            <h1 className="text-xl sm:text-lg md:text-xl lg:text-2xl font-heading font-bold text-gray-900">{kilaiData.name} {kilaiData.tamilName && <span className="text-xl font-normal text-muted-foreground">({kilaiData.tamilName})</span>}</h1>
-            <p className="text-muted-foreground font-medium mt-1 flex flex-wrap items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-xl sm:text-2xl font-heading font-bold text-gray-900">
+                {kilaiData.name} {kilaiData.tamilName && <span className="text-lg sm:text-xl font-normal text-muted-foreground">({kilaiData.tamilName})</span>}
+              </h1>
+              {!canEditThisKilai && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-zinc-100 text-zinc-600 border border-zinc-200">
+                  <Lock className="w-3 h-3" />
+                  {locale === 'ta' ? 'பார்வை மட்டும்' : 'Read Only'}
+                </span>
+              )}
+            </div>
+            <p className="text-muted-foreground font-medium mt-1 flex flex-wrap items-center gap-2 text-sm">
               {kilaiData.union ? (
                 <Link
                   href={`/unions/${getUnionSlug(kilaiData.union) || kilaiData.union?.id}`}
                   className="flex items-center gap-1.5 hover:text-primary transition-colors"
                 >
-                  <Building2 className="w-4 h-4" />
+                  <Building2 className="w-4 h-4 shrink-0" />
                   <span>
                     {locale === 'ta' ? 'அமைப்பு அலகு' : 'Union'}: {getOrgUnitName(kilaiData.union, locale)}
                   </span>
                 </Link>
               ) : (
                 <span className="flex items-center gap-1.5">
-                  <Building2 className="w-4 h-4" />
+                  <Building2 className="w-4 h-4 shrink-0" />
                   {locale === 'ta' ? 'அமைப்பு அலகு' : 'Union'}: {locale === 'ta' ? 'தெரியவில்லை' : 'Unknown'}
                 </span>
               )}
@@ -106,7 +135,7 @@ export default function KilaiDetailsPage() {
                   href={`/panchayats/${kilaiData.panchayatRel?.code || createAreaSlug(kilaiData.panchayatRel?.nameEn || kilaiData.panchayatRel?.englishName || kilaiData.panchayatRel?.name || kilaiData.panchayat) || kilaiData.panchayatRel?.id || 'all'}`}
                   className="flex items-center gap-1 text-primary font-semibold hover:underline"
                 >
-                  • <MapPin className="w-3.5 h-3.5" />
+                  • <MapPin className="w-3.5 h-3.5 shrink-0" />
                   {locale === 'ta' ? 'ஊராட்சி' : 'Panchayat'}:{' '}
                   {kilaiData.panchayatRel
                     ? locale === 'ta' && kilaiData.panchayatRel.nameTa
@@ -118,20 +147,100 @@ export default function KilaiDetailsPage() {
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link href={`/cadres/import?kilaiId=${kilaiData.id}`}>
-            <Button
-              variant="outline"
-              className="border-primary/20 text-primary hover:bg-primary/5 font-semibold shadow-sm h-11 px-4 rounded-lg"
-            >
-              <Upload className="mr-2 h-4 w-4" /> {locale === 'ta' ? 'நிர்வாகிகளை இறக்குமதி செய்' : 'Import Administrators'}
-            </Button>
-          </Link>
-          <Button onClick={() => setIsModalOpen(true)} className="bg-primary hover:bg-primary/90 text-white font-semibold shadow-md h-11 px-6 rounded-lg transition-transform active:scale-95">
-            <Plus className="mr-2 h-5 w-5" /> {locale === 'ta' ? 'நிர்வாகியை பதிவு செய்' : 'Register Administrator'}
-          </Button>
-        </div>
+        {/* Button actions */}
+        {(isSuperAdmin || canEditThisKilai || canEditThisKilaiCadres) && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 min-[1601px]:flex min-[1601px]:items-center min-[1601px]:justify-end items-stretch gap-2.5 w-full xl:w-auto xl:shrink-0">
+            {isSuperAdmin && (
+              <Button
+                variant="outline"
+                onClick={() => setIsSecretaryAccessOpen(true)}
+                className="w-full min-[1601px]:w-auto justify-center border-[#8F0A1B]/30 text-[#8F0A1B] hover:bg-[#8F0A1B]/10 font-bold shadow-sm h-10 sm:h-11 px-4 rounded-lg cursor-pointer whitespace-nowrap"
+              >
+                <ShieldCheck className="mr-2 h-4 w-4 shrink-0 text-[#8F0A1B]" />
+                <span>{locale === 'ta' ? 'செயலாளர் அணுகல்' : 'Secretary Access'}</span>
+                {activeSecretaryAccessCount > 0 && (
+                  <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-600 text-white">
+                    {activeSecretaryAccessCount}
+                  </span>
+                )}
+              </Button>
+            )}
+            {canEditThisKilai && (
+              <Button
+                variant="outline"
+                onClick={() => setIsEditKilaiOpen(true)}
+                className="w-full min-[1601px]:w-auto justify-center border-zinc-300 text-zinc-800 hover:bg-zinc-100 font-semibold shadow-sm h-10 sm:h-11 px-4 rounded-lg cursor-pointer whitespace-nowrap"
+              >
+                <Edit2 className="mr-2 h-4 w-4 shrink-0 text-primary" />
+                <span>{locale === 'ta' ? 'கிளை விவரத்தைத் திருத்து' : 'Edit Kilai Details'}</span>
+              </Button>
+            )}
+            {canEditThisKilaiCadres && (
+              <>
+                <Link href={`/cadres/import?kilaiId=${kilaiData.id}`} className="w-full min-[1601px]:w-auto">
+                  <Button
+                    variant="outline"
+                    className="w-full min-[1601px]:w-auto justify-center border-primary/20 text-primary hover:bg-primary/5 font-semibold shadow-sm h-10 sm:h-11 px-4 rounded-lg cursor-pointer whitespace-nowrap"
+                  >
+                    <Upload className="mr-2 h-4 w-4 shrink-0" />
+                    <span>{locale === 'ta' ? 'நிர்வாகிகளை இறக்குமதி செய்' : 'Import Administrators'}</span>
+                  </Button>
+                </Link>
+                <Button
+                  onClick={() => setIsModalOpen(true)}
+                  className="w-full min-[1601px]:w-auto justify-center bg-primary hover:bg-primary/90 text-white font-semibold shadow-md h-10 sm:h-11 px-5 rounded-lg transition-transform active:scale-95 cursor-pointer whitespace-nowrap"
+                >
+                  <Plus className="mr-2 h-4 w-4 shrink-0" />
+                  <span>{locale === 'ta' ? 'நிர்வாகியை பதிவு செய்' : 'Register Administrator'}</span>
+                </Button>
+              </>
+            )}
+          </div>
+        )}
       </div>
+
+      {/* Kilai Contact & Office Details Summary */}
+      {/* {(kilaiData.secretaryName || kilaiData.phone || kilaiData.email || kilaiData.address || kilaiData.description) && (
+        <div className="bg-white rounded-xl sm:rounded-2xl p-4 sm:p-5 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.08)] border border-gray-100 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+            {kilaiData.secretaryName && (
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  {locale === 'ta' ? 'செயலாளர்' : 'Secretary'}:
+                </span>
+                <span className="font-bold text-gray-900">{kilaiData.secretaryName}</span>
+              </div>
+            )}
+            {kilaiData.phone && (
+              <button
+                type="button"
+                onClick={() => setCallConfirmation({ name: kilaiData.secretaryName || kilaiData.name, phone: kilaiData.phone })}
+                className="inline-flex items-center gap-1.5 text-emerald-700 font-semibold hover:underline cursor-pointer"
+              >
+                <Phone className="w-3.5 h-3.5" />
+                <span className="font-mono">{kilaiData.phone}</span>
+              </button>
+            )}
+            {kilaiData.email && (
+              <div className="flex items-center gap-1.5 text-gray-600">
+                <Mail className="w-3.5 h-3.5" />
+                <span>{kilaiData.email}</span>
+              </div>
+            )}
+            {(kilaiData.address || kilaiData.pincode) && (
+              <div className="flex items-center gap-1.5 text-gray-600">
+                <MapPin className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {[kilaiData.address, kilaiData.pincode].filter(Boolean).join(' - ')}
+                </span>
+              </div>
+            )}
+          </div>
+          {kilaiData.description && (
+            <p className="text-xs text-muted-foreground max-w-2xl">{kilaiData.description}</p>
+          )}
+        </div>
+      )} */}
 
       {/* Kilai Info */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -235,10 +344,13 @@ export default function KilaiDetailsPage() {
             : (kilaiData.boothNo ? `#${kilaiData.boothNo}` : '-')
         }
         defaultView="table"
+        allowReorder={canEditThisKilaiCadres}
+        allowPrintPdf={canPrintThisKilai}
+        allowPrintApplication={canPrintThisKilai}
         onView={(c) => setViewingCadre(c)}
-        onEdit={(e, c) => handleOpenEdit(e, c)}
-        onDelete={(e, cadreId) => handleDelete(e, cadreId)}
-        onMoveSwap={(c) => handleOpenMoveSwap(c)}
+        onEdit={canEditThisKilaiCadres ? (e, c) => handleOpenEdit(e, c) : undefined}
+        onDelete={canDeleteThisKilaiCadres ? (e, cadreId) => handleDelete(e, cadreId) : undefined}
+        onMoveSwap={canMoveSwapCadres ? (c) => handleOpenMoveSwap(c) : undefined}
         onCall={(person) => setCallConfirmation(person)}
       />
 
@@ -318,6 +430,29 @@ export default function KilaiDetailsPage() {
           queryClient.invalidateQueries({ queryKey: ['cadres'] });
         }}
       />
+
+      {isSuperAdmin && (
+        <KilaiSecretaryAccessDialog
+          isOpen={isSecretaryAccessOpen}
+          onOpenChange={setIsSecretaryAccessOpen}
+          kilai={kilaiData}
+          locale={locale}
+        />
+      )}
+
+      {canEditThisKilai && (
+        <KilaiEditDialog
+          isOpen={isEditKilaiOpen}
+          onOpenChange={setIsEditKilaiOpen}
+          kilai={kilaiData}
+          locale={locale}
+          lockUnion={isKilaiScoped}
+          onSuccess={() => {
+            queryClient.invalidateQueries({ queryKey: ['kilais'] });
+            queryClient.invalidateQueries({ queryKey: ['kilais', kilaiData.id] });
+          }}
+        />
+      )}
     </div>
   );
 }

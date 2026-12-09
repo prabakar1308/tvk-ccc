@@ -35,7 +35,8 @@ interface ImportedKilai {
 export default function ImportKilaisPage() {
   const t = useTranslations('Index');
   const router = useRouter();
-  const { activeUnionId } = useUser();
+  const { activeUnionId, isSuperAdmin, isKilaiScoped, hasPermission } = useUser();
+  const canImportKilais = isSuperAdmin || (hasPermission('kilais:write') && !isKilaiScoped);
   const { data: unions, isLoading: isLoadingUnions } = useUnions();
   
   const [file, setFile] = useState<File | null>(null);
@@ -236,6 +237,30 @@ export default function ImportKilaisPage() {
       setErrorMessage(error.message || 'Failed to process the import list.');
     }
   };
+
+  if (!canImportKilais) {
+    return (
+      <div className="mx-auto max-w-lg py-16">
+        <Card className="border-destructive/30 bg-destructive/5">
+          <CardContent className="pt-6 text-center space-y-4">
+            <AlertCircle className="h-10 w-10 text-destructive mx-auto" />
+            <div className="space-y-1">
+              <h2 className="text-lg font-bold">Access Restricted</h2>
+              <p className="text-sm text-muted-foreground">
+                Bulk Kilai import is not available in read-only or Kilai-scoped mode.
+              </p>
+            </div>
+            <Button variant="outline" asChild>
+              <Link href="/kilais">
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Back to Kilais
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both">

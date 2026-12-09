@@ -145,5 +145,32 @@ export const kilaiApi = {
     });
     return res.json();
   },
+
+  grantSecretaryAccess: async (kilaiId: string, cadreId: string): Promise<{
+    success: boolean;
+    userId: string;
+    defaultPasswordCreated: boolean;
+    roleName: string;
+    cadreId: string;
+    cadreName: string;
+  }> => {
+    const res = await fetchWithAuth(`/api/v1/kilais/${kilaiId}/secretary-access`, {
+      method: 'POST',
+      body: JSON.stringify({ cadreId }),
+    });
+    return res.json();
+  },
+
+  revokeSecretaryAccess: async (kilaiId: string, cadreId: string): Promise<{
+    success: boolean;
+    cadreId?: string;
+    cadreName?: string;
+    message?: string;
+  }> => {
+    const res = await fetchWithAuth(`/api/v1/kilais/${kilaiId}/secretary-access/${cadreId}`, {
+      method: 'DELETE',
+    });
+    return res.json();
+  },
 };
 

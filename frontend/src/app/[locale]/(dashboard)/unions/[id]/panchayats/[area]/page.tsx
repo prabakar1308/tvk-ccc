@@ -18,6 +18,7 @@ import { useBooths } from '@/hooks/use-booths';
 import { CallConfirmationDialog } from '@/components/shared/call-confirmation-dialog';
 import { CadreFormDialog } from '@/components/cadre-form-dialog';
 import { useQueryClient } from '@tanstack/react-query';
+import { useUser } from '@/contexts/user-context';
 
 import { PanchayatHeader } from './components/panchayat-header';
 import { PanchayatStats } from './components/panchayat-stats';
@@ -42,6 +43,8 @@ function getMinBoothNo(item: any): number {
 export default function PanchayatDetailsPage() {
   const locale = useLocale();
   const params = useParams();
+  const { isSuperAdmin, hasPermission } = useUser();
+  const canEditGeo = isSuperAdmin || hasPermission('unions:write');
   const rawId = params?.id as string | undefined;
   const rawAreaParam = params?.area as string;
   const areaParam = decodeURIComponent(rawAreaParam || '');
@@ -428,7 +431,7 @@ export default function PanchayatDetailsPage() {
         panchayatBooths={panchayatBooths}
         totalCadresCount={totalCadresCount}
         locale={locale}
-        onSaveGeo={(geo) => {
+        onSaveGeo={canEditGeo ? (geo) => {
           if (dbPanchayat?.id) {
             updateGeoMutation.mutate({
               id: dbPanchayat.id,
@@ -439,7 +442,7 @@ export default function PanchayatDetailsPage() {
               },
             });
           }
-        }}
+        } : undefined}
       />
 
       {/* Cadre Registration Modal */}

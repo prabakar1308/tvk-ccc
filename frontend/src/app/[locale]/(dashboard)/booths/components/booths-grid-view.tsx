@@ -26,6 +26,8 @@ export interface BoothsGridViewProps {
   booths: any[];
   isLoading: boolean;
   currentElection: any;
+  canEdit?: boolean;
+  canDelete?: boolean;
   onOpenDialog: (booth: any) => void;
   onDelete: (boothId: string) => void;
   onOpenAssignAgentsDialog: (booth: any, election?: any) => void;
@@ -39,6 +41,8 @@ export function BoothsGridViewComponent({
   booths,
   isLoading,
   currentElection,
+  canEdit = true,
+  canDelete = true,
   onOpenDialog,
   onDelete,
   onOpenAssignAgentsDialog,
@@ -66,24 +70,30 @@ export function BoothsGridViewComponent({
             key={booth.id}
             className="p-1 gap-1 overflow-hidden border-2 border-primary/20 dark:border-primary/30 shadow-md hover:border-primary/50 hover:shadow-xl transition-all duration-300 group bg-card relative rounded-xl"
           >
-            <div className="absolute top-2 right-2 flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity z-10 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-sm rounded-full p-0.5 shadow-sm">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7 text-primary hover:bg-primary/20 rounded-full"
-                onClick={() => onOpenDialog(booth)}
-              >
-                <Edit2 className="h-3.5 w-3.5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7 text-destructive hover:bg-destructive/20 rounded-full"
-                onClick={() => onDelete(booth.id)}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </Button>
-            </div>
+            {(canEdit || canDelete) && (
+              <div className="absolute top-2 right-2 flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity z-10 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-sm rounded-full p-0.5 shadow-sm">
+                {canEdit && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-primary hover:bg-primary/20 rounded-full"
+                    onClick={() => onOpenDialog(booth)}
+                  >
+                    <Edit2 className="h-3.5 w-3.5" />
+                  </Button>
+                )}
+                {canDelete && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-destructive hover:bg-destructive/20 rounded-full"
+                    onClick={() => onDelete(booth.id)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                )}
+              </div>
+            )}
 
             <div className="bg-[#eae8d3] p-4 border-b border-primary/10">
               <div className="pr-14">
@@ -216,14 +226,16 @@ export function BoothsGridViewComponent({
                         </span>
                       )}
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => onOpenAssignAgentsDialog(booth, currentElection)}
-                      className="text-[10px] font-bold text-primary hover:underline flex items-center gap-0.5"
-                    >
-                      <Plus className="w-3 h-3" />
-                      <span>{locale === 'ta' ? 'நிர்வாகி' : 'Assign'}</span>
-                    </button>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenAssignAgentsDialog(booth, currentElection)}
+                        className="text-[10px] font-bold text-primary hover:underline flex items-center gap-0.5"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>{locale === 'ta' ? 'நிர்வாகி' : 'Assign'}</span>
+                      </button>
+                    )}
                   </div>
                   {(() => {
                     const tileAgents =
@@ -254,13 +266,19 @@ export function BoothsGridViewComponent({
                           </span>
                         ))}
                         {!tileAgents.length && (
-                          <button
-                            type="button"
-                            onClick={() => onOpenAssignAgentsDialog(booth, currentElection)}
-                            className="text-xs text-rose-500 font-medium italic bg-rose-50 dark:bg-rose-900/20 px-2 py-0.5 rounded-md border border-rose-100 dark:border-rose-900/50 hover:bg-rose-100 transition-colors"
-                          >
-                            {t('noneAssigned')}
-                          </button>
+                          canEdit ? (
+                            <button
+                              type="button"
+                              onClick={() => onOpenAssignAgentsDialog(booth, currentElection)}
+                              className="text-xs text-rose-500 font-medium italic bg-rose-50 dark:bg-rose-900/20 px-2 py-0.5 rounded-md border border-rose-100 dark:border-rose-900/50 hover:bg-rose-100 transition-colors"
+                            >
+                              {t('noneAssigned')}
+                            </button>
+                          ) : (
+                            <span className="text-xs text-muted-foreground italic">
+                              {t('noneAssigned')}
+                            </span>
+                          )
                         )}
                       </div>
                     );
@@ -273,22 +291,24 @@ export function BoothsGridViewComponent({
                     <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
                       <Trophy className="w-3.5 h-3.5 text-amber-500" /> {t('pastElectionResults')}
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => onOpenAddElectionDialog(booth)}
-                      className="text-[10px] font-bold text-primary hover:underline flex items-center gap-0.5"
-                    >
-                      <Plus className="w-3 h-3" />
-                      <span>{locale === 'ta' ? 'சேர்' : 'Add'}</span>
-                    </button>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenAddElectionDialog(booth)}
+                        className="text-[10px] font-bold text-primary hover:underline flex items-center gap-0.5"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>{locale === 'ta' ? 'சேர்' : 'Add'}</span>
+                      </button>
+                    )}
                   </div>
                   {booth.electionResults && booth.electionResults.length > 0 ? (
                     <div className="space-y-1.5">
                       {booth.electionResults.slice(0, 2).map((res: any) => (
                         <div
                           key={res.id}
-                          onClick={() => onOpenEditElectionDialog(booth, res)}
-                          className="p-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-850 border border-gray-200/70 dark:border-zinc-700 flex items-center justify-between text-xs cursor-pointer hover:border-primary/40 transition-colors"
+                          onClick={canEdit ? () => onOpenEditElectionDialog(booth, res) : undefined}
+                          className={`p-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-850 border border-gray-200/70 dark:border-zinc-700 flex items-center justify-between text-xs transition-colors ${canEdit ? 'cursor-pointer hover:border-primary/40' : ''}`}
                         >
                           <span className="font-semibold text-gray-800 dark:text-zinc-200 truncate pr-2">
                             {res.electionYear} {res.electionName}

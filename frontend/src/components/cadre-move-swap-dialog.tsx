@@ -47,6 +47,7 @@ import { useWings } from '@/hooks/use-wings';
 import { useLocale } from 'next-intl';
 import { translatePersonNameToTamil } from '@/lib/name-translations';
 import { formatDesignation } from '@/components/cadre-card';
+import { useUser } from '@/contexts/user-context';
 import { cn } from '@/lib/utils';
 
 function useDebounce<T>(value: T, delay: number): T {
@@ -86,6 +87,8 @@ export function CadreMoveSwapDialog({
   onSuccess,
 }: CadreMoveSwapDialogProps) {
   const locale = useLocale();
+  const { user, isKilaiScoped } = useUser();
+  const scopedKilaiId = isKilaiScoped ? (user?.homeKilaiId || contextScope?.kilaiId || '') : '';
 
   // Queries
   const { data: allCadres = [], isLoading: isLoadingCadres } = useCadres({ isWing: 'all' });
@@ -229,6 +232,9 @@ export function CadreMoveSwapDialog({
   // Filtered Cadres for Cadre A selection (initial / suggested)
   const filteredCadresForA = useMemo(() => {
     return allCadres.filter((c: any) => {
+      if (isKilaiScoped && (!scopedKilaiId || c.level !== 'KILAI' || c.homeKilaiId !== scopedKilaiId)) {
+        return false;
+      }
       if (cadreAFilter === 'GENERAL') {
         return !c.wingId && !c.wing;
       }
@@ -237,13 +243,31 @@ export function CadreMoveSwapDialog({
       }
       return true;
     });
-  }, [allCadres, cadreAFilter]);
+  }, [allCadres, cadreAFilter, isKilaiScoped, scopedKilaiId]);
+
+  const filteredSearchResultsA = useMemo(() => {
+    return searchResultsA.filter((c: any) => {
+      if (isKilaiScoped && (!scopedKilaiId || c.level !== 'KILAI' || c.homeKilaiId !== scopedKilaiId)) {
+        return false;
+      }
+      if (cadreAFilter === 'GENERAL') {
+        return !c.wingId && !c.wing;
+      }
+      if (cadreAFilter === 'WINGS') {
+        return Boolean(c.wingId || c.wing);
+      }
+      return true;
+    });
+  }, [searchResultsA, cadreAFilter, isKilaiScoped, scopedKilaiId]);
 
   // Filtered Cadres for Cadre B selection (initial / suggested)
   const filteredCadresForB = useMemo(() => {
     return allCadres.filter((c: any) => {
       // Exclude Cadre A
       if (cadreA && c.id === cadreA.id) return false;
+      if (isKilaiScoped && (!scopedKilaiId || c.level !== 'KILAI' || c.homeKilaiId !== scopedKilaiId)) {
+        return false;
+      }
 
       // Filter by category
       if (cadreBFilter === 'SAME_UNIT' && cadreA) {
@@ -268,13 +292,16 @@ export function CadreMoveSwapDialog({
 
       return true;
     });
-  }, [allCadres, cadreA, cadreBFilter]);
+  }, [allCadres, cadreA, cadreBFilter, isKilaiScoped, scopedKilaiId]);
 
   // Filtered API search results for Cadre B
   const filteredSearchResultsB = useMemo(() => {
     return searchResultsB.filter((c: any) => {
       // Exclude Cadre A
       if (cadreA && c.id === cadreA.id) return false;
+      if (isKilaiScoped && (!scopedKilaiId || c.level !== 'KILAI' || c.homeKilaiId !== scopedKilaiId)) {
+        return false;
+      }
 
       // Filter by category
       if (cadreBFilter === 'SAME_UNIT' && cadreA) {
@@ -299,7 +326,7 @@ export function CadreMoveSwapDialog({
 
       return true;
     });
-  }, [searchResultsB, cadreA, cadreBFilter]);
+  }, [searchResultsB, cadreA, cadreBFilter, isKilaiScoped, scopedKilaiId]);
 
   // Preset role options based on destination level and wing
   const presetRoles = useMemo(() => {
@@ -715,7 +742,7 @@ export function CadreMoveSwapDialog({
                   {locale === 'ta' ? 'நிர்வாகிகள் தேடப்படுகிறார்கள்...' : `Searching for "${cadreASearch}"...`}
                 </p>
               </div>
-            ) : searchResultsA.length === 0 ? (
+            ) : filteredSearchResultsA.length === 0 ? (
               <div className="py-8 px-4 text-center text-xs text-muted-foreground flex flex-col items-center justify-center gap-1.5">
                 <AlertCircle className="w-5 h-5 text-zinc-400" />
                 <p className="font-bold text-zinc-700 dark:text-zinc-300">
@@ -731,10 +758,10 @@ export function CadreMoveSwapDialog({
               <div>
                 <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground bg-zinc-50 dark:bg-zinc-800/60 border-b flex items-center justify-between">
                   <span>{locale === 'ta' ? 'தேடல் முடிவுகள்' : 'Search Results'}</span>
-                  <span className="font-mono text-[10px]">{searchResultsA.length} found</span>
+                  <span className="font-mono text-[10px]">{filteredSearchResultsA.length} found</span>
                 </div>
                 <CommandGroup>
-                  {searchResultsA.map((c: any) =>
+                  {filteredSearchResultsA.map((c: any) =>
                     renderCadreSearchItem(c, () => handleSelectCadreA(c))
                   )}
                 </CommandGroup>
@@ -842,7 +869,7 @@ export function CadreMoveSwapDialog({
                     <PopoverContent className="w-[92vw] sm:w-[480px] p-0 shadow-xl rounded-2xl overflow-hidden" align="end">
                       <Command shouldFilter={false} className="rounded-2xl">
                         <div className="p-2 border-b bg-zinc-50 dark:bg-zinc-800/60 flex items-center gap-1.5 overflow-x-auto">
-                          {(['ALL', 'SAME_UNIT', 'CROSS_LEVEL', 'WINGS'] as const).map((mode) => {
+                          {(['ALL', 'SAME_UNIT', ...(isKilaiScoped ? [] : (['CROSS_LEVEL'] as const)), 'WINGS'] as const).map((mode) => {
                             const labels = {
                               ALL: 'All',
                               SAME_UNIT: 'Same Unit',
@@ -1063,7 +1090,7 @@ export function CadreMoveSwapDialog({
                 {/* Level */}
                 <div className="space-y-1.5">
                   <Label className="text-xs">Level *</Label>
-                  <Select value={moveLevel} onValueChange={(val: any) => { setMoveLevel(val || 'KILAI'); setMoveRole(''); }}>
+                  <Select value={moveLevel} onValueChange={(val: any) => { setMoveLevel(val || 'KILAI'); setMoveRole(''); }} disabled={isKilaiScoped}>
                     <SelectTrigger className="w-full bg-white dark:bg-zinc-900">
                       <SelectValue placeholder="Select level">
                         {moveLevel === 'DISTRICT' ? 'District' : moveLevel === 'UNION' ? 'Union' : 'Kilai'}
@@ -1102,7 +1129,7 @@ export function CadreMoveSwapDialog({
                 {/* District */}
                 <div className="space-y-1.5">
                   <Label className="text-xs">District</Label>
-                  <Select value={moveDistrictId} onValueChange={(val: any) => setMoveDistrictId(val || '')}>
+                  <Select value={moveDistrictId} onValueChange={(val: any) => setMoveDistrictId(val || '')} disabled={isKilaiScoped}>
                     <SelectTrigger className="w-full bg-white dark:bg-zinc-900">
                       <SelectValue placeholder="Select district">
                         {districts.find((d: any) => String(d.id) === String(moveDistrictId))?.name || 'Select district'}
@@ -1128,6 +1155,7 @@ export function CadreMoveSwapDialog({
                         setMoveUnionId(val || '');
                         setMoveKilaiId('');
                       }}
+                      disabled={isKilaiScoped}
                     >
                       <SelectTrigger className="w-full bg-white dark:bg-zinc-900">
                         <SelectValue placeholder="Select union">
@@ -1149,7 +1177,7 @@ export function CadreMoveSwapDialog({
                 {moveLevel === 'KILAI' && (
                   <div className="space-y-1.5">
                     <Label className="text-xs">Kilai *</Label>
-                    <Select value={moveKilaiId} onValueChange={(val: any) => setMoveKilaiId(val || '')}>
+                    <Select value={moveKilaiId} onValueChange={(val: any) => setMoveKilaiId(val || '')} disabled={isKilaiScoped}>
                       <SelectTrigger className="w-full bg-white dark:bg-zinc-900">
                         <SelectValue placeholder={moveUnionId ? "Select kilai" : "Select union first"}>
                           {availableKilais.find((k: any) => String(k.id || k._id) === String(moveKilaiId))?.name || (moveUnionId ? "Select kilai" : "Select union first")}

@@ -12,37 +12,37 @@ import { ElectionsService } from './elections.service';
 import { CreateElectionDto } from './dto/create-election.dto';
 import { UpdateElectionDto } from './dto/update-election.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { PermissionsGuard } from '../auth/guards/permissions.guard';
+import { RequirePermissions } from '../auth/decorators/permissions.decorator';
 
 @Controller('elections')
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 export class ElectionsController {
   constructor(private readonly electionsService: ElectionsService) {}
 
   @Get()
-  @UseGuards(JwtAuthGuard)
   findAll() {
     return this.electionsService.findAll();
   }
 
   @Get('current')
-  @UseGuards(JwtAuthGuard)
   findCurrent() {
     return this.electionsService.findCurrent();
   }
 
   @Get(':id')
-  @UseGuards(JwtAuthGuard)
   findOne(@Param('id') id: string) {
     return this.electionsService.findOne(id);
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard)
+  @RequirePermissions('settings:update')
   create(@Body() createElectionDto: CreateElectionDto) {
     return this.electionsService.create(createElectionDto);
   }
 
   @Patch(':id')
-  @UseGuards(JwtAuthGuard)
+  @RequirePermissions('settings:update')
   update(
     @Param('id') id: string,
     @Body() updateElectionDto: UpdateElectionDto,
@@ -51,13 +51,13 @@ export class ElectionsController {
   }
 
   @Post(':id/set-current')
-  @UseGuards(JwtAuthGuard)
+  @RequirePermissions('settings:update')
   setCurrent(@Param('id') id: string) {
     return this.electionsService.setCurrent(id);
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard)
+  @RequirePermissions('settings:update')
   remove(@Param('id') id: string) {
     return this.electionsService.remove(id);
   }

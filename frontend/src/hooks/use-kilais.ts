@@ -99,3 +99,31 @@ export function useDeleteOfficeBearer() {
     },
   });
 }
+
+export function useGrantKilaiSecretaryAccess() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ kilaiId, cadreId }: { kilaiId: string; cadreId: string }) =>
+      kilaiApi.grantSecretaryAccess(kilaiId, cadreId),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['kilais'] });
+      queryClient.invalidateQueries({ queryKey: ['kilais', variables.kilaiId] });
+      queryClient.invalidateQueries({ queryKey: ['cadres'] });
+    },
+  });
+}
+
+export function useRevokeKilaiSecretaryAccess() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ kilaiId, cadreId }: { kilaiId: string; cadreId: string }) =>
+      kilaiApi.revokeSecretaryAccess(kilaiId, cadreId),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['kilais'] });
+      queryClient.invalidateQueries({ queryKey: ['kilais', variables.kilaiId] });
+      queryClient.invalidateQueries({ queryKey: ['cadres'] });
+    },
+  });
+}

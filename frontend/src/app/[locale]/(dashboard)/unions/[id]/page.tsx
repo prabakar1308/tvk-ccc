@@ -33,7 +33,9 @@ export default function UnionDetailsPage() {
   const locale = useLocale();
   const router = useRouter();
   const { id } = useParams();
-  const { activeUnionId } = useUser();
+  const { activeUnionId, isSuperAdmin, isKilaiScoped, hasPermission } = useUser();
+  const canEditUnionCadres = isSuperAdmin || (hasPermission('cadres:write') && !isKilaiScoped);
+  const canDeleteUnionCadres = isSuperAdmin || (hasPermission('cadres:delete') && !isKilaiScoped);
   const { data: allUnions } = useUnions();
 
   const rawId = decodeURIComponent((id as string) || '').trim();
@@ -146,9 +148,11 @@ export default function UnionDetailsPage() {
             </p>
           </div>
         </div>
-        <Button onClick={() => { setEditingId(null); setIsModalOpen(true); }} className="bg-primary hover:bg-primary/90 text-white font-semibold shadow-md h-11 px-6 rounded-lg transition-transform active:scale-95">
-          <Plus className="mr-2 h-5 w-5" /> {locale === 'ta' ? 'நிர்வாகியை பதிவு செய்' : 'Register Administrator'}
-        </Button>
+        {canEditUnionCadres && (
+          <Button onClick={() => { setEditingId(null); setIsModalOpen(true); }} className="bg-primary hover:bg-primary/90 text-white font-semibold shadow-md h-11 px-6 rounded-lg transition-transform active:scale-95">
+            <Plus className="mr-2 h-5 w-5" /> {locale === 'ta' ? 'நிர்வாகியை பதிவு செய்' : 'Register Administrator'}
+          </Button>
+        )}
       </div>
 
       {/* Union Stats */}
@@ -690,10 +694,13 @@ export default function UnionDetailsPage() {
             : '-'
         }
         defaultView="table"
+        allowReorder={canEditUnionCadres}
+        allowPrintPdf={!isKilaiScoped}
+        allowPrintApplication={!isKilaiScoped}
         onView={(c) => setViewingCadre(c)}
-        onEdit={(e, c) => handleOpenEdit(e, c)}
-        onDelete={(e, id) => handleDelete(e, id)}
-        onMoveSwap={(c) => handleOpenMoveSwap(c)}
+        onEdit={canEditUnionCadres ? (e, c) => handleOpenEdit(e, c) : undefined}
+        onDelete={canDeleteUnionCadres ? (e, id) => handleDelete(e, id) : undefined}
+        onMoveSwap={canEditUnionCadres ? (c) => handleOpenMoveSwap(c) : undefined}
         onCall={(person) => setCallConfirmation(person)}
       />
 

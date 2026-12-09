@@ -16,23 +16,28 @@ import { CreateBoothElectionResultDto } from './dto/create-booth-election-result
 import { BulkUpdateBoothDemographicsDto } from './dto/update-demographics.dto';
 import { BulkUpdateBoothElectionResultsDto } from './dto/update-election-results.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { PermissionsGuard } from '../auth/guards/permissions.guard';
+import { RequirePermissions } from '../auth/decorators/permissions.decorator';
 
 @Controller('booths')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 export class BoothsController {
   constructor(private readonly boothsService: BoothsService) {}
 
   @Post()
+  @RequirePermissions('booths:write')
   create(@Body() createBoothDto: CreateBoothDto) {
     return this.boothsService.create(createBoothDto);
   }
 
   @Post('bulk-demographics')
+  @RequirePermissions('booths:write')
   updateDemographicsBulk(@Body() dto: BulkUpdateBoothDemographicsDto) {
     return this.boothsService.updateDemographicsBulk(dto);
   }
 
   @Post('bulk-election-results')
+  @RequirePermissions('booths:write')
   updateElectionResultsBulk(@Body() dto: BulkUpdateBoothElectionResultsDto) {
     return this.boothsService.updateElectionResultsBulk(dto);
   }
@@ -57,16 +62,19 @@ export class BoothsController {
   }
 
   @Patch(':id')
+  @RequirePermissions('booths:write')
   update(@Param('id') id: string, @Body() updateBoothDto: UpdateBoothDto) {
     return this.boothsService.update(id, updateBoothDto);
   }
 
   @Delete(':id')
+  @RequirePermissions('booths:delete')
   remove(@Param('id') id: string) {
     return this.boothsService.remove(id);
   }
 
   @Post(':id/election-results')
+  @RequirePermissions('booths:write')
   addElectionResult(
     @Param('id') id: string,
     @Body() dto: CreateBoothElectionResultDto,
@@ -75,6 +83,7 @@ export class BoothsController {
   }
 
   @Patch(':id/election-results/:resultId')
+  @RequirePermissions('booths:write')
   updateElectionResult(
     @Param('id') id: string,
     @Param('resultId') resultId: string,
@@ -84,6 +93,7 @@ export class BoothsController {
   }
 
   @Delete(':id/election-results/:resultId')
+  @RequirePermissions('booths:write')
   removeElectionResult(
     @Param('id') id: string,
     @Param('resultId') resultId: string,
@@ -102,6 +112,7 @@ export class BoothsController {
   }
 
   @Post(':id/elections/:electionId/agents')
+  @RequirePermissions('booths:write')
   assignElectionAgents(
     @Param('id') id: string,
     @Param('electionId') electionId: string,
@@ -130,6 +141,7 @@ export class BoothsController {
   }
 
   @Post(':id/elections/:electionId/agents/single')
+  @RequirePermissions('booths:write')
   addElectionAgent(
     @Param('id') id: string,
     @Param('electionId') electionId: string,
@@ -152,6 +164,7 @@ export class BoothsController {
   }
 
   @Patch(':id/elections/:electionId/agents/:cadreId')
+  @RequirePermissions('booths:write')
   updateElectionAgent(
     @Param('id') id: string,
     @Param('electionId') electionId: string,
@@ -173,6 +186,7 @@ export class BoothsController {
   }
 
   @Delete(':id/elections/:electionId/agents/:cadreId')
+  @RequirePermissions('booths:write')
   removeElectionAgent(
     @Param('id') id: string,
     @Param('electionId') electionId: string,

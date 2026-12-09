@@ -1166,16 +1166,24 @@ export function checkCadreDragDropAuthorization(
   userPermissions?: string[],
   hasPermission?: (permission: string) => boolean
 ): boolean {
-  // If no user context provided or user has admin privileges, allow
-  if (!userRole && (!userPermissions || userPermissions.length === 0)) {
+  if (userRole === 'SUPER_ADMIN') {
     return true;
   }
 
-  // Example hook for future authorization rules:
-  // if (userRole === 'VIEWER') return false;
-  // if (hasPermission && !hasPermission('cadres:update')) return false;
+  // Kilai Secretary / Kilai Leader is read-only on the global Cadres page
+  if (userRole === 'KILAI_SECRETARY' || userRole === 'KILAI_LEADER') {
+    return false;
+  }
 
-  return true;
+  if (hasPermission) {
+    return hasPermission('cadres:write');
+  }
+
+  if (userPermissions && userPermissions.length > 0) {
+    return userPermissions.includes('cadres:write');
+  }
+
+  return false;
 }
 
 /**

@@ -11,13 +11,15 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { PermissionsGuard } from '../auth/guards/permissions.guard';
+import { RequirePermissions } from '../auth/decorators/permissions.decorator';
 import { VillagesService } from './villages.service';
 import { CreateVillageDto } from './dto/create-village.dto';
 import { UpdateVillageDto } from './dto/update-village.dto';
 
 @ApiTags('Villages')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @Controller('villages')
 export class VillagesController {
   constructor(private readonly villagesService: VillagesService) {}
@@ -38,12 +40,14 @@ export class VillagesController {
   }
 
   @Post()
+  @RequirePermissions('unions:write')
   @ApiOperation({ summary: 'Create a new village' })
   create(@Body() createVillageDto: CreateVillageDto) {
     return this.villagesService.create(createVillageDto);
   }
 
   @Patch(':id')
+  @RequirePermissions('unions:write')
   @ApiOperation({ summary: 'Update village details' })
   update(
     @Param('id') id: string,
@@ -53,6 +57,7 @@ export class VillagesController {
   }
 
   @Delete(':id')
+  @RequirePermissions('unions:delete')
   @ApiOperation({ summary: 'Delete a village' })
   remove(@Param('id') id: string) {
     return this.villagesService.remove(id);

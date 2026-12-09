@@ -61,6 +61,9 @@ export interface CadreRosterTableProps {
   subtitle?: string;
   defaultView?: 'table' | 'cards';
   showActions?: boolean;
+  allowReorder?: boolean;
+  allowPrintPdf?: boolean;
+  allowPrintApplication?: boolean;
   onView?: (cadre: any) => void;
   onEdit?: (e: React.MouseEvent, cadre: any) => void;
   onDelete?: (e: React.MouseEvent, id: string) => void;
@@ -82,6 +85,9 @@ export function CadreRosterTable({
   subtitle,
   defaultView = 'table',
   showActions = true,
+  allowReorder = true,
+  allowPrintPdf = true,
+  allowPrintApplication = true,
   onView,
   onEdit,
   onDelete,
@@ -152,12 +158,12 @@ export function CadreRosterTable({
   }, [localCadres]);
 
   const hasDraggableCadres = useMemo(() => {
-    return localCadres.some((c) => isCadreDraggable(c));
-  }, [localCadres]);
+    return allowReorder && localCadres.some((c) => isCadreDraggable(c));
+  }, [allowReorder, localCadres]);
 
   // Drag and Drop handlers (supports intra-role position reordering and cross-role swapping)
   const handleDragStart = (e: React.DragEvent, cadre: any) => {
-    if (!isCadreDraggable(cadre) || searchQuery.trim()) {
+    if (!allowReorder || !isCadreDraggable(cadre) || searchQuery.trim()) {
       e.preventDefault();
       return;
     }
@@ -167,7 +173,7 @@ export function CadreRosterTable({
   };
 
   const handleDragOver = (e: React.DragEvent, targetCadre: any) => {
-    if (!draggedCadreId || !isCadreDraggable(targetCadre) || searchQuery.trim()) {
+    if (!allowReorder || !draggedCadreId || !isCadreDraggable(targetCadre) || searchQuery.trim()) {
       return;
     }
     e.preventDefault();
@@ -185,7 +191,7 @@ export function CadreRosterTable({
     e.preventDefault();
     setDragOverCadreId(null);
 
-    if (!draggedCadreId || draggedCadreId === targetCadre.id || searchQuery.trim()) {
+    if (!allowReorder || !draggedCadreId || draggedCadreId === targetCadre.id || searchQuery.trim()) {
       setDraggedCadreId(null);
       return;
     }
@@ -414,19 +420,21 @@ export function CadreRosterTable({
           </Button>
 
           {/* PDF / Print Generator Button */}
-          <Button
-            type="button"
-            onClick={handlePrintPdf}
-            disabled={cadres.length === 0}
-            className="h-9 px-3.5 rounded-xl text-xs font-bold bg-[#8F0A1B] hover:bg-[#8F0A1B]/90 text-white shadow-xs transition-transform active:scale-95 shrink-0"
-            title={locale === 'ta' ? 'பட்டியலை PDF ஆக அச்சிடு' : 'Print / Save as PDF'}
-          >
-            <Printer className="w-3.5 h-3.5 mr-1.5" />
-            <span>{locale === 'ta' ? 'PDF அச்சிடு' : 'Print PDF'}</span>
-          </Button>
+          {allowPrintPdf && (
+            <Button
+              type="button"
+              onClick={handlePrintPdf}
+              disabled={cadres.length === 0}
+              className="h-9 px-3.5 rounded-xl text-xs font-bold bg-[#8F0A1B] hover:bg-[#8F0A1B]/90 text-white shadow-xs transition-transform active:scale-95 shrink-0"
+              title={locale === 'ta' ? 'பட்டியலை PDF ஆக அச்சிடு' : 'Print / Save as PDF'}
+            >
+              <Printer className="w-3.5 h-3.5 mr-1.5" />
+              <span>{locale === 'ta' ? 'PDF அச்சிடு' : 'Print PDF'}</span>
+            </Button>
+          )}
 
           {/* Batch Kilai Application Forms (2026) Button */}
-          {!isUnion && (
+          {allowPrintApplication && !isUnion && (
             <Button
               type="button"
               variant="outline"
@@ -564,7 +572,7 @@ export function CadreRosterTable({
               {filteredCadres.map((cadre: any, idx: number) => {
                 const isMultiMember = isCadreMultiMemberRole(cadre);
                 const posNum = cadrePositionMap.get(cadre.id);
-                const canDrag = isCadreDraggable(cadre) && !searchQuery.trim();
+                const canDrag = allowReorder && isCadreDraggable(cadre) && !searchQuery.trim();
 
                 const rawRole = cadre.officeBearerRoles?.[0]?.role || cadre.role || 'Member';
                 const isSecretary = rawRole.toUpperCase().includes('SECRETARY') || rawRole.toUpperCase().includes('TREASURER');
@@ -743,7 +751,7 @@ export function CadreRosterTable({
                             variant="table"
                             onView={onView}
                             onPrintApplication={
-                              !isUnion
+                              allowPrintApplication && !isUnion
                                 ? (c) => setApplicationPrintState({ isOpen: true, cadres: [c] })
                                 : undefined
                             }
@@ -766,7 +774,7 @@ export function CadreRosterTable({
           {filteredCadres.map((cadre: any, index: number) => {
             const isMultiMember = isCadreMultiMemberRole(cadre);
             const posNum = cadrePositionMap.get(cadre.id);
-            const canDrag = isCadreDraggable(cadre) && !searchQuery.trim();
+            const canDrag = allowReorder && isCadreDraggable(cadre) && !searchQuery.trim();
 
             const rawRole = cadre.officeBearerRoles?.[0]?.role || cadre.role || 'Member';
             const isSecretary = rawRole.toUpperCase().includes('SECRETARY') || rawRole.toUpperCase().includes('PRESIDENT');
@@ -789,7 +797,7 @@ export function CadreRosterTable({
                 onDragEnd={handleDragEnd}
                 onView={(c) => onView && onView(c)}
                 onPrintApplication={
-                  !isUnion
+                  allowPrintApplication && !isUnion
                     ? (c) => setApplicationPrintState({ isOpen: true, cadres: [c] })
                     : undefined
                 }
@@ -814,19 +822,21 @@ export function CadreRosterTable({
       />
 
       {/* Kilai Application Form (2026) Pre-Print Dialog */}
-      <KilaiApplicationPrintDialog
-        isOpen={applicationPrintState.isOpen}
-        onOpenChange={(open) => {
-          setApplicationPrintState((prev) => ({ ...prev, isOpen: open }));
-        }}
-        cadres={applicationPrintState.cadres}
-        context={{
-          districtName,
-          unionName: unionName || unitName,
-          panchayatName: panchayatName !== '-' ? panchayatName : undefined,
-          kilaiName,
-        }}
-      />
+      {allowPrintApplication && (
+        <KilaiApplicationPrintDialog
+          isOpen={applicationPrintState.isOpen}
+          onOpenChange={(open) => {
+            setApplicationPrintState((prev) => ({ ...prev, isOpen: open }));
+          }}
+          cadres={applicationPrintState.cadres}
+          context={{
+            districtName,
+            unionName: unionName || unitName,
+            panchayatName: panchayatName !== '-' ? panchayatName : undefined,
+            kilaiName,
+          }}
+        />
+      )}
     </div>
   );
 }

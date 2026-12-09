@@ -46,6 +46,7 @@ export interface PanchayatMapProps {
   }>;
   locale?: string;
   height?: string;
+  readOnly?: boolean;
   onSaveGeo?: (geo: { center: [number, number]; boundaryCoords: [number, number][] }) => void;
 }
 
@@ -62,6 +63,7 @@ export default function PanchayatMap({
   kilais = [],
   locale = 'en',
   height = '520px',
+  readOnly = false,
   onSaveGeo,
 }: PanchayatMapProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -755,7 +757,7 @@ export default function PanchayatMap({
         )}
 
         {/* Set Lat/Long & Boundary Configuration Dialog Button */}
-        {!isEditingBoundary && (
+        {!readOnly && !isEditingBoundary && (
           <Button
             type="button"
             size="sm"
@@ -775,7 +777,7 @@ export default function PanchayatMap({
         )}
 
         {/* Edit Boundary Mode Toggle / Actions */}
-        {!isEditingBoundary ? (
+        {!readOnly && (!isEditingBoundary ? (
           <Button
             type="button"
             size="sm"
@@ -830,7 +832,7 @@ export default function PanchayatMap({
               <X className="w-3 h-3" />
             </Button>
           </div>
-        )}
+        ))}
 
         {/* Tile Layer Selector (OpenStreetMap vs Satellite vs Detailed HOT) */}
         {!isEditingBoundary && (

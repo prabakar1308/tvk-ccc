@@ -192,6 +192,7 @@ export function SystemRolesTab({
     if (name === 'SUPER_ADMIN') return 'Super Administrator';
     if (name === 'DISTRICT_LEADER') return 'District Leader';
     if (name === 'UNION_LEADER') return 'Union Leader';
+    if (name === 'KILAI_SECRETARY') return 'Kilai Secretary';
     if (name === 'KILAI_LEADER') return 'Kilai Leader';
     if (name === 'CADRE') return 'Cadre Member';
     return name.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
@@ -202,6 +203,7 @@ export function SystemRolesTab({
     if (name === 'SUPER_ADMIN') return 'Tier 1 • Full Access';
     if (name === 'DISTRICT_LEADER' || name.includes('DISTRICT')) return 'Tier 2 • District Level';
     if (name === 'UNION_LEADER' || name.includes('UNION')) return 'Tier 3 • Union Level';
+    if (name === 'KILAI_SECRETARY') return 'Tier 4 • Kilai Secretary';
     if (name === 'KILAI_LEADER' || name.includes('KILAI')) return 'Tier 4 • Kilai Level';
     if (name === 'CADRE' || name.includes('CADRE')) return 'Tier 5 • Cadre Level';
     return 'Standard Access';

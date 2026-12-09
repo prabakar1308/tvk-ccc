@@ -24,6 +24,12 @@ interface UserContextType {
   activeUnionId: string | null;
   setActiveUnionId: (id: string | null) => void;
   hasPermission: (permission: string) => boolean;
+  isSuperAdmin: boolean;
+  isKilaiScoped: boolean;
+  canEditKilai: (kilaiId?: string | null) => boolean;
+  canEditKilaiCadres: (kilaiId?: string | null) => boolean;
+  canDeleteKilaiCadres: (kilaiId?: string | null) => boolean;
+  canPrintKilaiPdf: (kilaiId?: string | null) => boolean;
   logout: () => void;
 }
 
@@ -49,10 +55,11 @@ export function UserProvider({ children }: { children: ReactNode }) {
           if (stored) setActiveUnionId(stored);
         }
 
-        // Fetch fresh profile to populate complete cadre hierarchy (level, unionId, homeKilai)
+        // Fetch fresh profile to populate complete cadre hierarchy (level, unionId, homeKilai, live permissions)
         authApi.getMe().then((profile) => {
           if (profile) {
             const cadreUnionId = profile.cadre?.unionId || profile.cadre?.homeKilai?.unionId || null;
+            const livePermissions = profile.role?.permissions?.map((rp) => rp.permission.action);
             setUser((prev) => ({
               ...prev!,
               role: profile.role?.name || prev?.role || null,
@@ -61,6 +68,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
               unionId: cadreUnionId || prev?.unionId || null,
               homeKilaiId: profile.cadre?.homeKilaiId || prev?.homeKilaiId || null,
               districtId: profile.cadre?.districtId || prev?.districtId || null,
+              permissions: livePermissions ?? prev?.permissions ?? [],
               cadre: profile.cadre,
             }));
             if (profile.role?.name !== 'SUPER_ADMIN' && cadreUnionId) {
@@ -97,14 +105,66 @@ export function UserProvider({ children }: { children: ReactNode }) {
   };
 
   const hasPermission = (permission: string) => {
-    if (user?.role === 'SUPER_ADMIN') return true; // Super admin can do anything, or we can strictly rely on permissions. Let's rely on permissions.
+    if (user?.role === 'SUPER_ADMIN') return true;
     return user?.permissions?.includes(permission) ?? false;
+  };
+
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
+  const isKilaiScoped =
+    user?.role === 'KILAI_SECRETARY' ||
+    user?.role === 'KILAI_LEADER' ||
+    user?.scopeLevel === 'KILAI';
+
+  const canEditKilai = (kilaiId?: string | null) => {
+    if (isSuperAdmin) return true;
+    if (!hasPermission('kilais:write')) return false;
+    if (isKilaiScoped) {
+      return Boolean(kilaiId && user?.homeKilaiId && user.homeKilaiId === kilaiId);
+    }
+    return true;
+  };
+
+  const canEditKilaiCadres = (kilaiId?: string | null) => {
+    if (isSuperAdmin) return true;
+    if (!hasPermission('cadres:write')) return false;
+    if (isKilaiScoped) {
+      return Boolean(kilaiId && user?.homeKilaiId && user.homeKilaiId === kilaiId);
+    }
+    return true;
+  };
+
+  const canDeleteKilaiCadres = (kilaiId?: string | null) => {
+    if (isSuperAdmin) return true;
+    if (!hasPermission('cadres:delete')) return false;
+    if (isKilaiScoped) {
+      return Boolean(kilaiId && user?.homeKilaiId && user.homeKilaiId === kilaiId);
+    }
+    return true;
+  };
+
+  const canPrintKilaiPdf = (kilaiId?: string | null) => {
+    if (!isKilaiScoped) return true;
+    return Boolean(kilaiId && user?.homeKilaiId && user.homeKilaiId === kilaiId);
   };
 
   if (!isMounted) return null;
 
   return (
-    <UserContext.Provider value={{ user, activeUnionId, setActiveUnionId: handleSetActiveUnionId, hasPermission, logout }}>
+    <UserContext.Provider
+      value={{
+        user,
+        activeUnionId,
+        setActiveUnionId: handleSetActiveUnionId,
+        hasPermission,
+        isSuperAdmin,
+        isKilaiScoped,
+        canEditKilai,
+        canEditKilaiCadres,
+        canDeleteKilaiCadres,
+        canPrintKilaiPdf,
+        logout,
+      }}
+    >
       {children}
     </UserContext.Provider>
   );

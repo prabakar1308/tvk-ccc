@@ -64,6 +64,8 @@ export function MyAccountDialog({
         return tHeader('roleDistrictLeader');
       case 'UNION_LEADER':
         return tHeader('roleUnionLeader');
+      case 'KILAI_SECRETARY':
+        return tHeader('roleKilaiSecretary');
       case 'KILAI_LEADER':
         return tHeader('roleKilaiLeader');
       case 'CADRE':
@@ -81,6 +83,7 @@ export function MyAccountDialog({
         return 'bg-[#8F0A1B] text-white border-[#8F0A1B]/30';
       case 'UNION_LEADER':
         return 'bg-amber-500 text-white border-amber-600/30';
+      case 'KILAI_SECRETARY':
       case 'KILAI_LEADER':
         return 'bg-blue-600 text-white border-blue-700/30';
       default:

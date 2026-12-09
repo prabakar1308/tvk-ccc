@@ -66,6 +66,9 @@ export class AuthService {
       }
     });
     if (user && (await bcrypt.compare(pass, user.passwordHash))) {
+      if (!user.roleId || !user.role) {
+        throw new UnauthorizedException('Your dashboard access has been revoked. Please contact an administrator.');
+      }
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { passwordHash, ...result } = user;
       return result;

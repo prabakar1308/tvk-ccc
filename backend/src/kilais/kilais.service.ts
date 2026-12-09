@@ -1,9 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { I18nService } from '../i18n/i18n.service';
 import { CreateKilaiDto } from './dto/create-kilai.dto';
 import { UpdateKilaiDto } from './dto/update-kilai.dto';
 import { translateAreaToEnglish, translateAreaToTamil } from '../i18n/area-translations';
+import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class KilaisService {
@@ -410,6 +411,20 @@ export class KilaisService {
       },
       include: {
         officeBearerRoles: true,
+        user: {
+          select: {
+            id: true,
+            userId: true,
+            role: {
+              select: {
+                id: true,
+                name: true,
+                description: true,
+                scopeLevel: true,
+              },
+            },
+          },
+        },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -754,5 +769,182 @@ export class KilaisService {
     return this.prisma.officeBearer.delete({
       where: { id: bearerId },
     });
+  }
+
+  async assertKilaiWriteAccess(idOrSlug: string, user: any): Promise<string> {
+    const resolvedId = await this.resolveKilaiId(idOrSlug);
+    if (!user || user.role === 'SUPER_ADMIN') return resolvedId;
+
+    const isKilaiScoped =
+      user.scopeLevel === 'KILAI' ||
+      user.role === 'KILAI_SECRETARY' ||
+      user.role === 'KILAI_LEADER';
+
+    if (isKilaiScoped) {
+      if (!user.homeKilaiId || user.homeKilaiId !== resolvedId) {
+        throw new ForbiddenException('You can only edit your own assigned Kilai details');
+      }
+      return resolvedId;
+    }
+
+    if (user.scopeLevel === 'UNION' || user.role === 'UNION_LEADER') {
+      const kilai = await this.prisma.kilai.findUnique({
+        where: { id: resolvedId },
+        select: { unionId: true },
+      });
+      if (!kilai || (user.unionId && kilai.unionId !== user.unionId)) {
+        throw new ForbiddenException('You can only edit Kilais within your assigned Union');
+      }
+    }
+
+    return resolvedId;
+  }
+
+  async grantSecretaryAccess(kilaiId: string, cadreId: string) {
+    if (!cadreId) {
+      throw new BadRequestException('cadreId is required');
+    }
+
+    const resolvedKilaiId = await this.resolveKilaiId(kilaiId);
+
+    const cadre = await this.prisma.cadre.findUnique({
+      where: { id: cadreId },
+      include: {
+        user: {
+          include: { role: true },
+        },
+      },
+    });
+
+    if (!cadre) {
+      throw new NotFoundException('Cadre not found');
+    }
+
+    if (cadre.homeKilaiId !== resolvedKilaiId) {
+      throw new BadRequestException(
+        `"${cadre.name}" does not belong to this Kilai.`
+      );
+    }
+
+    const existingRoleName = cadre.user?.role?.name;
+    if (
+      existingRoleName &&
+      ['SUPER_ADMIN', 'DISTRICT_LEADER', 'UNION_LEADER'].includes(existingRoleName)
+    ) {
+      throw new BadRequestException(
+        `"${cadre.name}" already holds a higher administrative role (${existingRoleName}). Manage their role from Settings → Role Assignment.`
+      );
+    }
+
+    let role = await this.prisma.role.findUnique({
+      where: { name: 'KILAI_SECRETARY' },
+    });
+    if (!role) {
+      throw new NotFoundException('KILAI_SECRETARY role is not configured in the database');
+    }
+
+    const mobileNumber = cadre.phone?.trim();
+    if (!mobileNumber) {
+      throw new BadRequestException(
+        `Cannot grant access to "${cadre.name}" (${cadre.memberId}): Mobile number is required as the login User ID.`
+      );
+    }
+
+    let defaultPasswordCreated = false;
+
+    if (cadre.user) {
+      const updateData: { roleId: string; userId?: string } = {
+        roleId: role.id,
+      };
+      if (cadre.user.userId !== mobileNumber) {
+        const conflicting = await this.prisma.user.findUnique({
+          where: { userId: mobileNumber },
+        });
+        if (conflicting && conflicting.id !== cadre.user.id) {
+          throw new BadRequestException(
+            `Another user account already uses mobile number "${mobileNumber}".`
+          );
+        }
+        updateData.userId = mobileNumber;
+      }
+
+      await this.prisma.user.update({
+        where: { id: cadre.user.id },
+        data: updateData,
+      });
+    } else {
+      const existingWithPhone = await this.prisma.user.findUnique({
+        where: { userId: mobileNumber },
+      });
+      if (existingWithPhone) {
+        throw new BadRequestException(
+          `A user account with mobile number "${mobileNumber}" already exists.`
+        );
+      }
+
+      const passwordHash = await bcrypt.hash('admin123', 10);
+      await this.prisma.user.create({
+        data: {
+          userId: mobileNumber,
+          passwordHash,
+          roleId: role.id,
+          cadreId: cadre.id,
+        },
+      });
+      defaultPasswordCreated = true;
+    }
+
+    return {
+      success: true,
+      userId: mobileNumber,
+      defaultPasswordCreated,
+      roleName: role.name,
+      cadreId: cadre.id,
+      cadreName: cadre.name,
+    };
+  }
+
+  async revokeSecretaryAccess(kilaiId: string, cadreId: string) {
+    const resolvedKilaiId = await this.resolveKilaiId(kilaiId);
+
+    const cadre = await this.prisma.cadre.findUnique({
+      where: { id: cadreId },
+      include: {
+        user: {
+          include: { role: true },
+        },
+      },
+    });
+
+    if (!cadre) {
+      throw new NotFoundException('Cadre not found');
+    }
+
+    if (cadre.homeKilaiId !== resolvedKilaiId) {
+      throw new BadRequestException(`"${cadre.name}" does not belong to this Kilai.`);
+    }
+
+    if (!cadre.user) {
+      return { success: true, message: 'No active access found for this cadre' };
+    }
+
+    const currentRole = cadre.user.role?.name;
+    if (currentRole && !['KILAI_SECRETARY', 'KILAI_LEADER'].includes(currentRole)) {
+      throw new BadRequestException(
+        `Cannot revoke ${currentRole} access from Kilai details. Manage it in Settings → Role Assignment.`
+      );
+    }
+
+    await this.prisma.user.update({
+      where: { id: cadre.user.id },
+      data: { roleId: null },
+    });
+
+    return {
+      success: true,
+      cadreId: cadre.id,
+      cadreName: cadre.name,
+      message: `Kilai Secretary access revoked for ${cadre.name}`,
+    };
   }
 }

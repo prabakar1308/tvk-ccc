@@ -80,7 +80,9 @@ export default function CadresPage() {
   const t = useTranslations('Cadres');
   const tCommon = useTranslations('Common');
   const tForms = useTranslations('Forms');
-  const { user, hasPermission } = useUser();
+  const { user, hasPermission, isSuperAdmin, isKilaiScoped } = useUser();
+  const canEditGlobalCadres = isSuperAdmin || (hasPermission('cadres:write') && !isKilaiScoped);
+  const canDeleteGlobalCadres = isSuperAdmin || (hasPermission('cadres:delete') && !isKilaiScoped);
 
   // Primary Level Filter
   const [levelFilter, setLevelFilter] = useState<string>('ALL');
@@ -625,33 +627,35 @@ function matchesRoleFilter(rawRole: string | undefined | null, filterId: string)
           </p>
         </div>
         {/* Actions buttons */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
-          <Link href="/cadres/import" className="w-full sm:w-auto">
+        {canEditGlobalCadres && (
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+            <Link href="/cadres/import" className="w-full sm:w-auto">
+              <Button
+                variant="outline"
+                className="w-full sm:w-auto h-11 rounded-xl px-4 sm:px-5 font-semibold border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 shadow-2xs"
+              >
+                <UploadCloud className="w-4 h-4 mr-2 text-primary" />
+                {tCommon('importExcel')}
+              </Button>
+            </Link>
+
             <Button
+              onClick={() => handleOpenMoveSwap()}
               variant="outline"
-              className="w-full sm:w-auto h-11 rounded-xl px-4 sm:px-5 font-semibold border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 shadow-2xs"
+              className="w-full sm:w-auto h-11 rounded-xl px-4 sm:px-5 font-bold border-amber-300 dark:border-amber-700 bg-amber-50/70 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 hover:bg-amber-100 shadow-2xs"
             >
-              <UploadCloud className="w-4 h-4 mr-2 text-primary" />
-              {tCommon('importExcel')}
+              <ArrowLeftRight className="w-4 h-4 mr-2 text-amber-600" />
+              {locale === 'ta' ? 'பணி மாறுதல் / பதவி பரிமாற்றம்' : 'Move / Swap Roles'}
             </Button>
-          </Link>
 
-          <Button
-            onClick={() => handleOpenMoveSwap()}
-            variant="outline"
-            className="w-full sm:w-auto h-11 rounded-xl px-4 sm:px-5 font-bold border-amber-300 dark:border-amber-700 bg-amber-50/70 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 hover:bg-amber-100 shadow-2xs"
-          >
-            <ArrowLeftRight className="w-4 h-4 mr-2 text-amber-600" />
-            {locale === 'ta' ? 'பணி மாறுதல் / பதவி பரிமாற்றம்' : 'Move / Swap Roles'}
-          </Button>
-
-          <Button
-            onClick={handleOpenCreate}
-            className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-white font-bold shadow-md shadow-primary/20 h-11 px-5 sm:px-6 rounded-xl transition-transform active:scale-95"
-          >
-            <Plus className="mr-2 h-5 w-5" /> {t('register')}
-          </Button>
-        </div>
+            <Button
+              onClick={handleOpenCreate}
+              className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-white font-bold shadow-md shadow-primary/20 h-11 px-5 sm:px-6 rounded-xl transition-transform active:scale-95"
+            >
+              <Plus className="mr-2 h-5 w-5" /> {t('register')}
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Top 3 Executive Metric Cards */}
@@ -974,17 +978,19 @@ function matchesRoleFilter(rawRole: string | undefined | null, filterId: string)
             </div>
 
             {/* Print PDF Button */}
-            <Button
-              onClick={handlePrintPdf}
-              disabled={filteredCadres.length === 0}
-              variant="outline"
-              size="sm"
-              className="h-10 px-3.5 rounded-xl border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-bold text-xs shadow-2xs gap-1.5 cursor-pointer disabled:opacity-50"
-              title="Print Current Cadre Roster (PDF)"
-            >
-              <Printer className="w-4 h-4 text-primary" />
-              <span className="hidden sm:inline">{locale === 'ta' ? 'அச்சிடு (PDF)' : 'Print PDF'}</span>
-            </Button>
+            {(!isKilaiScoped || (Boolean(user?.homeKilaiId) && (filterKilaiId === user?.homeKilaiId || (filteredCadres.length > 0 && filteredCadres.every((c) => c.homeKilaiId === user?.homeKilaiId))))) && (
+              <Button
+                onClick={handlePrintPdf}
+                disabled={filteredCadres.length === 0}
+                variant="outline"
+                size="sm"
+                className="h-10 px-3.5 rounded-xl border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-bold text-xs shadow-2xs gap-1.5 cursor-pointer disabled:opacity-50"
+                title="Print Current Cadre Roster (PDF)"
+              >
+                <Printer className="w-4 h-4 text-primary" />
+                <span className="hidden sm:inline">{locale === 'ta' ? 'அச்சிடு (PDF)' : 'Print PDF'}</span>
+              </Button>
+            )}
 
             <div className="inline-flex bg-zinc-100 dark:bg-zinc-800 p-1 rounded-xl h-10 border border-zinc-200/60 dark:border-zinc-700/60">
               <button
@@ -1131,9 +1137,9 @@ function matchesRoleFilter(rawRole: string | undefined | null, filterId: string)
                   onDrop={(e) => handleDrop(e, cadre)}
                   onDragEnd={handleDragEnd}
                   onView={(c) => handleOpenView(c)}
-                  onEdit={(e, c) => handleOpenEdit(e, c)}
-                  onDelete={(e, id) => handleDelete(e, id)}
-                  onMoveSwap={(e, c) => handleOpenMoveSwap(c)}
+                  onEdit={canEditGlobalCadres ? (e, c) => handleOpenEdit(e, c) : undefined}
+                  onDelete={canDeleteGlobalCadres ? (e, id) => handleDelete(e, id) : undefined}
+                  onMoveSwap={canEditGlobalCadres ? (e, c) => handleOpenMoveSwap(c) : undefined}
                   onCall={(person) => setCallConfirmation(person)}
                 />
               );
@@ -1151,7 +1157,9 @@ function matchesRoleFilter(rawRole: string | undefined | null, filterId: string)
                   <TableHead className="font-bold text-zinc-700 dark:text-zinc-300 py-3.5">{t('designation')}</TableHead>
                   <TableHead className="font-bold text-zinc-700 dark:text-zinc-300 py-3.5">Place / Area</TableHead>
                   <TableHead className="font-bold text-zinc-700 dark:text-zinc-300 py-3.5">{tForms('phone')}</TableHead>
-                  <TableHead className="font-bold text-zinc-700 dark:text-zinc-300 py-3.5 text-right">{tCommon('actions')}</TableHead>
+                    {(canEditGlobalCadres || canDeleteGlobalCadres) && (
+                      <TableHead className="font-bold text-zinc-700 dark:text-zinc-300 py-3.5 text-right">{tCommon('actions')}</TableHead>
+                    )}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -1254,40 +1262,48 @@ function matchesRoleFilter(rawRole: string | undefined | null, filterId: string)
                         '-'
                       )}
                     </TableCell>
-                    <TableCell className="text-right py-3.5">
-                      <div className="flex justify-end gap-1 transition-opacity">
-                        <Button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleOpenMoveSwap(cadre);
-                          }}
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/40 rounded-full"
-                          title={locale === 'ta' ? 'பணி மாறுதல் / பதவி பரிமாற்றம்' : 'Move / Swap Role'}
-                        >
-                          <ArrowLeftRight className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          onClick={(e) => handleOpenEdit(e, cadre)}
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-primary hover:text-primary hover:bg-primary/10 rounded-full"
-                          title="Edit administrator"
-                        >
-                          <Edit2 className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          onClick={(e) => handleDelete(e, cadre.id)}
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10 rounded-full"
-                          title="Delete administrator"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                    </TableCell>
+                    {(canEditGlobalCadres || canDeleteGlobalCadres) && (
+                      <TableCell className="text-right py-3.5">
+                        <div className="flex justify-end gap-1 transition-opacity">
+                          {canEditGlobalCadres && (
+                            <>
+                              <Button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleOpenMoveSwap(cadre);
+                                }}
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/40 rounded-full"
+                                title={locale === 'ta' ? 'பணி மாறுதல் / பதவி பரிமாற்றம்' : 'Move / Swap Role'}
+                              >
+                                <ArrowLeftRight className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                onClick={(e) => handleOpenEdit(e, cadre)}
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-primary hover:text-primary hover:bg-primary/10 rounded-full"
+                                title="Edit administrator"
+                              >
+                                <Edit2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </>
+                          )}
+                          {canDeleteGlobalCadres && (
+                            <Button
+                              onClick={(e) => handleDelete(e, cadre.id)}
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10 rounded-full"
+                              title="Delete administrator"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                        </div>
+                      </TableCell>
+                    )}
                   </TableRow>
                 );
               })}

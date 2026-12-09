@@ -1,10 +1,65 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
 
+const KILAI_SECRETARY_DEFAULT_PERMISSIONS = [
+  'dashboard:view',
+  'unions:read',
+  'kilais:read',
+  'kilais:write',
+  'cadres:read',
+  'cadres:write',
+  'cadres:delete',
+  'wings:read',
+  'booths:read',
+  'reports:view',
+];
+
 @Injectable()
-export class RolesService {
+export class RolesService implements OnModuleInit {
   constructor(private readonly prisma: PrismaService) {}
+
+  async onModuleInit() {
+    await this.ensureKilaiSecretaryRole();
+  }
+
+  async ensureKilaiSecretaryRole() {
+    const existing = await this.prisma.role.findUnique({
+      where: { name: 'KILAI_SECRETARY' },
+      include: { permissions: true },
+    });
+
+    if (existing) {
+      return existing;
+    }
+
+    const created = await this.prisma.role.create({
+      data: {
+        name: 'KILAI_SECRETARY',
+        description: 'Kilai Secretary — Edit own Kilai details; Read-only elsewhere',
+        isSystem: true,
+        scopeLevel: 'KILAI',
+        priority: 20,
+      },
+    });
+
+    const perms = await this.prisma.permission.findMany({
+      where: { action: { in: KILAI_SECRETARY_DEFAULT_PERMISSIONS } },
+      select: { id: true },
+    });
+
+    if (perms.length > 0) {
+      await this.prisma.rolePermission.createMany({
+        data: perms.map((p) => ({
+          roleId: created.id,
+          permissionId: p.id,
+        })),
+        skipDuplicates: true,
+      });
+    }
+
+    return created;
+  }
 
   async getRoles() {
     return this.prisma.role.findMany({
@@ -57,19 +112,41 @@ export class RolesService {
   async assignRoleToCadre(cadreIds: string[], roleId: string | null) {
     const targetRoleId = (!roleId || roleId === 'remove') ? null : roleId;
 
+    let targetRole: any = null;
     if (targetRoleId) {
-      const role = await this.prisma.role.findUnique({ where: { id: targetRoleId } });
-      if (!role) throw new NotFoundException('Role not found');
+      targetRole = await this.prisma.role.findUnique({ where: { id: targetRoleId } });
+      if (!targetRole) throw new NotFoundException('Role not found');
     }
 
     const defaultPassword = 'admin123';
     const passwordHash = await bcrypt.hash(defaultPassword, 10);
 
+    let createdCount = 0;
+    let updatedCount = 0;
+
     for (const cadreId of cadreIds) {
-      const cadre = await this.prisma.cadre.findUnique({ where: { id: cadreId } });
+      const cadre = await this.prisma.cadre.findUnique({
+        where: { id: cadreId },
+        include: { homeKilai: true },
+      });
       if (!cadre) continue;
 
-      const existingUser = await this.prisma.user.findUnique({ where: { cadreId } });
+      if (targetRole && targetRole.scopeLevel === 'KILAI' && !cadre.homeKilaiId) {
+        throw new BadRequestException(
+          `Cannot assign "${targetRole.name}" to "${cadre.name}" (${cadre.memberId}): Cadre is not assigned to a Kilai. Please assign them to a Kilai first.`
+        );
+      }
+
+      const existingUser = await this.prisma.user.findUnique({
+        where: { cadreId },
+        include: { role: true },
+      });
+
+      if (existingUser && existingUser.role?.name === 'SUPER_ADMIN' && targetRole?.name !== 'SUPER_ADMIN') {
+        throw new BadRequestException(
+          `Cannot change or revoke role for Super Admin "${cadre.name}".`
+        );
+      }
 
       // If Cadre already has a user account, update the role
       if (existingUser) {
@@ -91,6 +168,7 @@ export class RolesService {
           where: { id: existingUser.id },
           data: updateData,
         });
+        updatedCount++;
       } else if (targetRoleId) {
         // Otherwise create a user account for the cadre ONLY if assigning a role.
         // userId must be the mobile number, not the member ID/voter ID.
@@ -118,9 +196,17 @@ export class RolesService {
             cadreId: cadre.id,
           }
         });
+        createdCount++;
       }
     }
 
-    return { success: true, message: (!roleId || roleId === 'remove') ? 'Roles unassigned successfully' : 'Roles assigned successfully' };
+    return {
+      success: true,
+      createdCount,
+      updatedCount,
+      message: (!roleId || roleId === 'remove')
+        ? 'Roles unassigned successfully'
+        : 'Roles assigned successfully',
+    };
   }
 }

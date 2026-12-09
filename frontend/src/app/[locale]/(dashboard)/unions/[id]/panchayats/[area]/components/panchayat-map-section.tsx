@@ -19,7 +19,7 @@ interface PanchayatMapSectionProps {
   panchayatBooths: any[];
   totalCadresCount: number;
   locale: string;
-  onSaveGeo: (geo: { center: [number, number]; boundaryCoords: [number, number][] }) => void;
+  onSaveGeo?: (geo: { center: [number, number]; boundaryCoords: [number, number][] }) => void;
 }
 
 export function PanchayatMapSection({
@@ -76,6 +76,7 @@ export function PanchayatMapSection({
         kilais={panchayatKilais}
         locale={locale}
         height="520px"
+        readOnly={!onSaveGeo}
         onSaveGeo={onSaveGeo}
       />
 

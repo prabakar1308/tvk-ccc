@@ -33,8 +33,10 @@ export function useRoles() {
       successMessage: 'Role Assigned',
       successDescription: 'The role has been successfully assigned to the selected cadres.',
     },
-    onSuccess: () => {
-      // maybe invalidate cadres list or roles
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['cadres'] });
+      queryClient.invalidateQueries({ queryKey: ['kilais'] });
+      queryClient.invalidateQueries({ queryKey: ['roles'] });
     },
   });
 

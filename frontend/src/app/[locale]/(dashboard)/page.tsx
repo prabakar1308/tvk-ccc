@@ -34,7 +34,7 @@ export default function DashboardPage() {
   const t = useTranslations('Dashboard');
   const tCommon = useTranslations('Common');
   const locale = useLocale();
-  const { user } = useUser();
+  const { user, isKilaiScoped } = useUser();
   const { data: stats, isLoading: statsLoading } = useDashboardStats();
   const { data: districtCadres, isLoading: cadresLoading } = useCadres({ level: 'DISTRICT' });
   
@@ -388,17 +388,19 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
-            <Button
-              onClick={handlePrintDistrictPdf}
-              disabled={!districtCadres || districtCadres.length === 0}
-              variant="outline"
-              size="sm"
-              className="h-9 px-3.5 rounded-xl border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-bold text-xs shadow-2xs gap-1.5 cursor-pointer disabled:opacity-50"
-              title="Print District Cadres (PDF)"
-            >
-              <Printer className="w-3.5 h-3.5 text-primary" />
-              <span>{locale === 'ta' ? 'அச்சிடு (PDF)' : 'Print PDF'}</span>
-            </Button>
+            {!isKilaiScoped && (
+              <Button
+                onClick={handlePrintDistrictPdf}
+                disabled={!districtCadres || districtCadres.length === 0}
+                variant="outline"
+                size="sm"
+                className="h-9 px-3.5 rounded-xl border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-bold text-xs shadow-2xs gap-1.5 cursor-pointer disabled:opacity-50"
+                title="Print District Cadres (PDF)"
+              >
+                <Printer className="w-3.5 h-3.5 text-primary" />
+                <span>{locale === 'ta' ? 'அச்சிடு (PDF)' : 'Print PDF'}</span>
+              </Button>
+            )}
             <Link href="/cadres?level=DISTRICT">
               <Button variant="outline" size="sm" className="h-9 px-4 rounded-xl border-primary/20 text-primary hover:bg-primary/5 font-semibold text-xs shadow-2xs">
                 {t('viewAllCadres')}

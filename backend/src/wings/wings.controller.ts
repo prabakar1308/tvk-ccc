@@ -3,6 +3,8 @@ import { WingsService } from './wings.service';
 import { AssignWingMemberDto } from './dto/assign-wing-member.dto';
 import { CadreLevel } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { PermissionsGuard } from '../auth/guards/permissions.guard';
+import { RequirePermissions } from '../auth/decorators/permissions.decorator';
 
 const WINGS_DATA = [
   { name: 'Information Technology Wing', iconName: 'Monitor', color: 'bg-blue-500', textColor: 'text-blue-500' },
@@ -61,7 +63,8 @@ export class WingsController {
   }
 
   @Post(':id/members')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermissions('wings:write')
   assignMember(
     @Param('id') wingId: string,
     @Body() assignDto: AssignWingMemberDto,
@@ -70,12 +73,15 @@ export class WingsController {
   }
 
   @Delete('members/:cadreId')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermissions('wings:delete')
   removeMember(@Param('cadreId') cadreId: string) {
     return this.wingsService.removeMember(cadreId);
   }
 
   @Post('seed')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermissions('wings:write')
   async seedWings() {
     return this.wingsService.seedWings(WINGS_DATA);
   }

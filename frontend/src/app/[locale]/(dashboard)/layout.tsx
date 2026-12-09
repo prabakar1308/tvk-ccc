@@ -69,7 +69,13 @@ export default function DashboardLayout({
     { name: tSidebar('analytics'), href: '/analytics', icon: 'bar-chart', permission: null },
     { name: tSidebar('reports'), href: '/reports', icon: 'file-text', permission: null },
     { name: tSidebar('settings'), href: '/settings', icon: 'settings', permission: 'settings:read' },
-  ].filter(item => !item.permission || hasPermission(item.permission));
+  ].filter(item => {
+    if (!item.permission) return true;
+    if (item.permission === 'settings:read') {
+      return hasPermission('settings:read') || hasPermission('settings:view');
+    }
+    return hasPermission(item.permission);
+  });
 
   const getRoleDisplayName = (role?: string | null) => {
     if (!role) return '';
@@ -80,6 +86,8 @@ export default function DashboardLayout({
         return tHeader('roleDistrictLeader');
       case 'UNION_LEADER':
         return tHeader('roleUnionLeader');
+      case 'KILAI_SECRETARY':
+        return tHeader('roleKilaiSecretary');
       case 'KILAI_LEADER':
         return tHeader('roleKilaiLeader');
       case 'CADRE':

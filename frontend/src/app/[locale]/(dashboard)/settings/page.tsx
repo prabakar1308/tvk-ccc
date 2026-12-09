@@ -32,7 +32,8 @@ export default function SettingsPage() {
     if (name === 'SUPER_ADMIN') return 1;
     if (name === 'DISTRICT_LEADER' || name.includes('DISTRICT')) return 2;
     if (name === 'UNION_LEADER' || name.includes('UNION')) return 3;
-    if (name === 'KILAI_LEADER' || name.includes('KILAI')) return 4;
+    if (name === 'KILAI_SECRETARY') return 4;
+    if (name === 'KILAI_LEADER' || name.includes('KILAI')) return 4.5;
     if (name === 'CADRE' || name.includes('CADRE')) return 5;
     if (role?.priority !== undefined && role?.priority !== null) {
       return 1000 - role.priority;
@@ -174,7 +175,7 @@ export default function SettingsPage() {
     return data.filter(cadre => cadre.user?.role?.name !== 'SUPER_ADMIN');
   };
 
-  if (!hasPermission('settings:read')) {
+  if (!hasPermission('settings:read') && !hasPermission('settings:view')) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500 p-6 text-center">
         <div className="w-20 h-20 rounded-3xl bg-primary/10 text-primary flex items-center justify-center shadow-inner">
@@ -313,7 +314,7 @@ export default function SettingsPage() {
             handleSave={handleSave}
             isUpdating={isUpdating}
             hasUnsavedChanges={hasUnsavedChanges}
-            hasWritePermission={hasPermission('settings:write')}
+            hasWritePermission={hasPermission('settings:write') || hasPermission('settings:update')}
             isLoading={isLoading}
           />
         </TabsContent>

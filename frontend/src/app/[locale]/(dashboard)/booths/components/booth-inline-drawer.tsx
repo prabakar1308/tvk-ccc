@@ -31,6 +31,8 @@ export interface BoothInlineDrawerProps {
   onSelectElectionId: (electionId: string) => void;
   dbElections: any[];
   currentElection: any;
+  canEdit?: boolean;
+  canDelete?: boolean;
   onOpenAssignAgentsDialog: (booth: any, election?: any) => void;
   onOpenEditAgentDialog: (booth: any, election: any, agent: any) => void;
   onRemoveBoothElectionAgent: (boothId: string, electionId: string, cadreId: string) => void;
@@ -48,6 +50,8 @@ export function BoothInlineDrawerComponent({
   onSelectElectionId,
   dbElections,
   currentElection,
+  canEdit = true,
+  canDelete = true,
   onOpenAssignAgentsDialog,
   onOpenEditAgentDialog,
   onRemoveBoothElectionAgent,
@@ -113,7 +117,7 @@ export function BoothInlineDrawerComponent({
 
   return (
     <TableRow className="bg-[#f3f3ed] hover:bg-[#f3f3ed] dark:bg-zinc-850/60 dark:hover:bg-zinc-850/60 border-b border-primary/20">
-      <TableCell colSpan={7} className="p-0">
+      <TableCell colSpan={(canEdit || canDelete) ? 7 : 6} className="p-0">
         <div className="w-full max-w-full min-w-0 border-l-4 border-l-primary bg-[#f5f4f0] dark:bg-zinc-900/95 p-3.5 sm:p-5 md:p-6 space-y-4 overflow-hidden">
           {/* Drawer Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-primary/15 dark:border-zinc-800">
@@ -341,18 +345,20 @@ export function BoothInlineDrawerComponent({
                 </div>
               </div>
 
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  onOpenAssignAgentsDialog(booth, activeDrawerElection)
-                }
-                className="h-7 text-xs font-semibold text-primary border-primary/20 hover:bg-primary/10 hover:text-primary gap-1 shrink-0 self-start sm:self-center cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{t('assignAgentsForElection')}</span>
-              </Button>
+              {canEdit && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    onOpenAssignAgentsDialog(booth, activeDrawerElection)
+                  }
+                  className="h-7 text-xs font-semibold text-primary border-primary/20 hover:bg-primary/10 hover:text-primary gap-1 shrink-0 self-start sm:self-center cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{t('assignAgentsForElection')}</span>
+                </Button>
+              )}
             </div>
 
             {electionAgents.length > 0 ? (
@@ -418,7 +424,7 @@ export function BoothInlineDrawerComponent({
                             <span>{agent.phone}</span>
                           </button>
                         )}
-                        {activeDrawerElection && (
+                        {canEdit && activeDrawerElection && (
                           <div className="flex items-center gap-0.5">
                             <Button
                               variant="ghost"
@@ -470,18 +476,20 @@ export function BoothInlineDrawerComponent({
                     ? `${activeDrawerElection?.year || ''} தேர்தலுக்கான முகவர்கள் இன்னும் நியமிக்கப்படவில்லை.`
                     : `No agents assigned for the ${activeDrawerElection?.year || ''} election yet.`}
                 </p>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() =>
-                    onOpenAssignAgentsDialog(booth, activeDrawerElection)
-                  }
-                  className="h-7 text-xs font-semibold text-primary hover:bg-primary/10 gap-1 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>{t('assignAgentsForElection')}</span>
-                </Button>
+                {canEdit && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      onOpenAssignAgentsDialog(booth, activeDrawerElection)
+                    }
+                    className="h-7 text-xs font-semibold text-primary hover:bg-primary/10 gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{t('assignAgentsForElection')}</span>
+                  </Button>
+                )}
               </div>
             )}
           </div>
@@ -498,16 +506,18 @@ export function BoothInlineDrawerComponent({
                   </span>
                 </h4>
               </div>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => onOpenAddElectionDialog(booth)}
-                className="h-7 text-xs font-semibold text-primary border-primary/20 hover:bg-primary/10 hover:text-primary gap-1 self-start sm:self-center cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{t('addElectionResult')}</span>
-              </Button>
+              {canEdit && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onOpenAddElectionDialog(booth)}
+                  className="h-7 text-xs font-semibold text-primary border-primary/20 hover:bg-primary/10 hover:text-primary gap-1 self-start sm:self-center cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{t('addElectionResult')}</span>
+                </Button>
+              )}
             </div>
 
             {booth.electionResults && booth.electionResults.length > 0 ? (
@@ -542,30 +552,36 @@ export function BoothInlineDrawerComponent({
                           )}
                         </div>
 
-                        <div className="flex items-center gap-0.5 opacity-90 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6 text-primary hover:bg-primary/10 rounded cursor-pointer"
-                            onClick={() =>
-                              onOpenEditElectionDialog(booth, result)
-                            }
-                            title={t('editElectionResult')}
-                          >
-                            <Edit2 className="h-3 w-3" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6 text-destructive hover:bg-destructive/10 rounded cursor-pointer"
-                            onClick={() =>
-                              onDeleteElectionResult(booth.id, result.id)
-                            }
-                            title="Delete"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </div>
+                        {(canEdit || canDelete) && (
+                          <div className="flex items-center gap-0.5 opacity-90 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+                            {canEdit && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6 text-primary hover:bg-primary/10 rounded cursor-pointer"
+                                onClick={() =>
+                                  onOpenEditElectionDialog(booth, result)
+                                }
+                                title={t('editElectionResult')}
+                              >
+                                <Edit2 className="h-3 w-3" />
+                              </Button>
+                            )}
+                            {canDelete && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6 text-destructive hover:bg-destructive/10 rounded cursor-pointer"
+                                onClick={() =>
+                                  onDeleteElectionResult(booth.id, result.id)
+                                }
+                                title="Delete"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       {/* TVK Vote Share Card / Banner */}
@@ -670,16 +686,18 @@ export function BoothInlineDrawerComponent({
                 <p className="text-xs text-muted-foreground">
                   {t('noElectionResults')}
                 </p>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => onOpenAddElectionDialog(booth)}
-                  className="h-7 text-xs font-semibold text-primary hover:bg-primary/10 gap-1 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>{t('addElectionResult')}</span>
-                </Button>
+                {canEdit && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => onOpenAddElectionDialog(booth)}
+                    className="h-7 text-xs font-semibold text-primary hover:bg-primary/10 gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{t('addElectionResult')}</span>
+                  </Button>
+                )}
               </div>
             )}
           </div>

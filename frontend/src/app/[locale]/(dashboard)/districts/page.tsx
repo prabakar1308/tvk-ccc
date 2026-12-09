@@ -23,10 +23,14 @@ import {
 import { Label } from "@/components/ui/label";
 import { useDistricts, useCreateDistrict, useUpdateDistrict, useDeleteDistrict } from '@/hooks/use-districts';
 import { useTranslations } from 'next-intl';
+import { useUser } from '@/contexts/user-context';
 
 export default function DistrictsPage() {
   const t = useTranslations('Districts');
   const tCommon = useTranslations('Common');
+  const { isSuperAdmin, hasPermission } = useUser();
+  const canEditDistricts = isSuperAdmin || hasPermission('districts:write');
+  const canDeleteDistricts = isSuperAdmin || hasPermission('districts:delete');
   const { data: districts, isLoading } = useDistricts();
   const createMutation = useCreateDistrict();
   const updateMutation = useUpdateDistrict();
@@ -88,13 +92,15 @@ export default function DistrictsPage() {
         </div>
         
         <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-          <DialogTrigger 
-            render={
-              <Button onClick={handleOpenCreate} className="bg-primary hover:bg-primary/90 text-white font-semibold shadow-md h-11 px-6 rounded-lg transition-transform active:scale-95" />
-            }
-          >
-            <Plus className="mr-2 h-5 w-5" /> {t('addNew')}
-          </DialogTrigger>
+          {canEditDistricts && (
+            <DialogTrigger 
+              render={
+                <Button onClick={handleOpenCreate} className="bg-primary hover:bg-primary/90 text-white font-semibold shadow-md h-11 px-6 rounded-lg transition-transform active:scale-95" />
+              }
+            >
+              <Plus className="mr-2 h-5 w-5" /> {t('addNew')}
+            </DialogTrigger>
+          )}
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
               <DialogTitle>{editingId ? t('editDistrict') : t('addNew')}</DialogTitle>
@@ -165,7 +171,9 @@ export default function DistrictsPage() {
               <TableHead className="font-semibold text-primary py-4">{t('contactName')}</TableHead>
               <TableHead className="font-semibold text-primary py-4">{t('phone')}</TableHead>
               <TableHead className="font-semibold text-primary py-4">{t('createdAt')}</TableHead>
-              <TableHead className="font-semibold text-primary py-4 text-right">{tCommon('actions')}</TableHead>
+              {(canEditDistricts || canDeleteDistricts) && (
+                <TableHead className="font-semibold text-primary py-4 text-right">{tCommon('actions')}</TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -189,16 +197,22 @@ export default function DistrictsPage() {
                   <TableCell className="py-4 font-medium">{district.contactName || '-'}</TableCell>
                   <TableCell className="py-4 font-medium text-muted-foreground">{district.contactPhone || '-'}</TableCell>
                   <TableCell className="text-muted-foreground py-4 font-medium">{new Date(district.createdAt).toLocaleDateString()}</TableCell>
-                  <TableCell className="text-right py-4">
-                    <div className="flex justify-end gap-2 transition-opacity">
-                      <Button onClick={() => handleOpenEdit(district)} variant="ghost" size="icon" className="h-8 w-8 text-primary hover:text-primary hover:bg-primary/10 rounded-full">
-                        <Edit2 className="h-4 w-4" />
-                      </Button>
-                      <Button onClick={() => handleDelete(district.id)} variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10 rounded-full">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
+                  {(canEditDistricts || canDeleteDistricts) && (
+                    <TableCell className="text-right py-4">
+                      <div className="flex justify-end gap-2 transition-opacity">
+                        {canEditDistricts && (
+                          <Button onClick={() => handleOpenEdit(district)} variant="ghost" size="icon" className="h-8 w-8 text-primary hover:text-primary hover:bg-primary/10 rounded-full">
+                            <Edit2 className="h-4 w-4" />
+                          </Button>
+                        )}
+                        {canDeleteDistricts && (
+                          <Button onClick={() => handleDelete(district.id)} variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10 rounded-full">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  )}
                 </TableRow>
               ))
             )}

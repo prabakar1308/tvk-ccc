@@ -37,6 +37,8 @@ export function RoleAssignmentTab({
         return 'Tier 2 • District Leader';
       case 'UNION_LEADER':
         return 'Tier 3 • Union Leader';
+      case 'KILAI_SECRETARY':
+        return 'Tier 4 • Kilai Secretary';
       case 'KILAI_LEADER':
         return 'Tier 4 • Kilai Leader';
       case 'CADRE':
@@ -45,6 +47,16 @@ export function RoleAssignmentTab({
         return name ? name.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : '';
     }
   };
+
+  const selectedRoleObj = roles.find((r: any) => r.id === assignRoleId);
+  const isAssigningKilaiScoped = selectedRoleObj?.scopeLevel === 'KILAI' || selectedRoleObj?.name === 'KILAI_SECRETARY' || selectedRoleObj?.name === 'KILAI_LEADER';
+  const missingPhoneCadres = assignRoleId && assignRoleId !== 'remove'
+    ? selectedCadres.filter((c) => !c.phone?.trim() && !c.user)
+    : [];
+  const missingKilaiCadres = isAssigningKilaiScoped
+    ? selectedCadres.filter((c) => !c.homeKilaiId)
+    : [];
+  const hasBlockingIssues = missingPhoneCadres.length > 0 || missingKilaiCadres.length > 0;
 
   return (
     <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
@@ -120,9 +132,24 @@ export function RoleAssignmentTab({
                 </select>
               </div>
               
+              {(missingPhoneCadres.length > 0 || missingKilaiCadres.length > 0) && (
+                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 space-y-1">
+                  {missingPhoneCadres.length > 0 && (
+                    <p className="font-semibold">
+                      ⚠️ Missing mobile number (required as User ID): {missingPhoneCadres.map(c => c.name).join(', ')}
+                    </p>
+                  )}
+                  {missingKilaiCadres.length > 0 && (
+                    <p className="font-semibold">
+                      ⚠️ Not assigned to a Kilai (required for Kilai Secretary/Leader): {missingKilaiCadres.map(c => c.name).join(', ')}
+                    </p>
+                  )}
+                </div>
+              )}
+
               <Button 
                 onClick={handleAssignRole} 
-                disabled={selectedCadres.length === 0 || !assignRoleId || isAssigning}
+                disabled={selectedCadres.length === 0 || !assignRoleId || isAssigning || hasBlockingIssues}
                 className="w-full flex items-center justify-center gap-2 h-12 rounded-xl text-sm sm:text-base font-bold shadow-md cursor-pointer transition-all active:scale-[0.98]"
                 variant={assignRoleId === 'remove' ? 'destructive' : 'default'}
                 size="lg"

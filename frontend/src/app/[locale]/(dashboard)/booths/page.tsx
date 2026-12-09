@@ -36,6 +36,7 @@ import {
   CreateBoothElectionResultDto,
 } from '@/services/api/booths';
 import { CallConfirmationDialog } from '@/components/shared/call-confirmation-dialog';
+import { useUser } from '@/contexts/user-context';
 
 // Feature Components
 import { BoothsMetrics } from './components/booths-metrics';
@@ -92,6 +93,9 @@ const initialElectionFormState: CreateBoothElectionResultDto = {
 function BoothsPageContent() {
   const t = useTranslations('Booths');
   const locale = useLocale();
+  const { isSuperAdmin, hasPermission } = useUser();
+  const canEditBooths = isSuperAdmin || hasPermission('booths:write');
+  const canDeleteBooths = isSuperAdmin || hasPermission('booths:delete');
 
   // Queries & Mutations
   const { data: booths, isLoading } = useBooths();
@@ -976,60 +980,62 @@ function BoothsPageContent() {
             {t('description')}
           </p>
         </div>
-        <div className="flex items-center gap-3 w-full sm:w-auto">
-          {/* Single Import Control with 2 options */}
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger className="font-semibold shadow-xs h-11 px-4 rounded-lg border border-primary/20 hover:bg-primary/5 hover:border-primary/40 transition-colors flex items-center gap-2 cursor-pointer flex-1 sm:flex-none justify-center bg-background text-foreground">
-              <UploadCloud className="h-4 w-4 text-primary" />
-              <span>{locale === 'ta' ? 'இறக்குமதி' : 'Import'}</span>
-              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground ml-0.5" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" sideOffset={6} className="w-72 p-2 shadow-xl rounded-xl border border-border bg-popover z-50">
-              <DropdownMenuItem
-                onClick={() => setIsImportDemographicsOpen(true)}
-                className="flex items-start gap-3 p-2.5 rounded-lg cursor-pointer hover:bg-accent focus:bg-accent transition-colors"
-              >
-                <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
-                  <Users className="w-4 h-4" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="font-bold text-xs sm:text-sm text-foreground">
-                    {locale === 'ta' ? 'வாக்காளர் விவரங்கள்' : 'Update Vote Demographics'}
+        {canEditBooths && (
+          <div className="flex items-center gap-3 w-full sm:w-auto">
+            {/* Single Import Control with 2 options */}
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger className="font-semibold shadow-xs h-11 px-4 rounded-lg border border-primary/20 hover:bg-primary/5 hover:border-primary/40 transition-colors flex items-center gap-2 cursor-pointer flex-1 sm:flex-none justify-center bg-background text-foreground">
+                <UploadCloud className="h-4 w-4 text-primary" />
+                <span>{locale === 'ta' ? 'இறக்குமதி' : 'Import'}</span>
+                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground ml-0.5" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" sideOffset={6} className="w-72 p-2 shadow-xl rounded-xl border border-border bg-popover z-50">
+                <DropdownMenuItem
+                  onClick={() => setIsImportDemographicsOpen(true)}
+                  className="flex items-start gap-3 p-2.5 rounded-lg cursor-pointer hover:bg-accent focus:bg-accent transition-colors"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                    <Users className="w-4 h-4" />
                   </div>
-                  <div className="text-[11px] text-muted-foreground mt-0.5 leading-tight font-mono">
-                    Booth No, Male, Female, 3rd, Total
+                  <div className="flex-1 min-w-0">
+                    <div className="font-bold text-xs sm:text-sm text-foreground">
+                      {locale === 'ta' ? 'வாக்காளர் விவரங்கள்' : 'Update Vote Demographics'}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground mt-0.5 leading-tight font-mono">
+                      Booth No, Male, Female, 3rd, Total
+                    </div>
                   </div>
-                </div>
-              </DropdownMenuItem>
+                </DropdownMenuItem>
 
-              <DropdownMenuSeparator className="my-1.5" />
+                <DropdownMenuSeparator className="my-1.5" />
 
-              <DropdownMenuItem
-                onClick={() => setIsImportElectionResultsOpen(true)}
-                className="flex items-start gap-3 p-2.5 rounded-lg cursor-pointer hover:bg-accent focus:bg-accent transition-colors"
-              >
-                <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
-                  <Vote className="w-4 h-4" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="font-bold text-xs sm:text-sm text-foreground">
-                    {locale === 'ta' ? 'தேர்தல் முடிவுகள்' : 'Update Election Results'}
+                <DropdownMenuItem
+                  onClick={() => setIsImportElectionResultsOpen(true)}
+                  className="flex items-start gap-3 p-2.5 rounded-lg cursor-pointer hover:bg-accent focus:bg-accent transition-colors"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+                    <Vote className="w-4 h-4" />
                   </div>
-                  <div className="text-[11px] text-muted-foreground mt-0.5 leading-tight font-mono">
-                    Booth No, DMK, AIADMK, TVK, Total
+                  <div className="flex-1 min-w-0">
+                    <div className="font-bold text-xs sm:text-sm text-foreground">
+                      {locale === 'ta' ? 'தேர்தல் முடிவுகள்' : 'Update Election Results'}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground mt-0.5 leading-tight font-mono">
+                      Booth No, DMK, AIADMK, TVK, Total
+                    </div>
                   </div>
-                </div>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
 
-          <Button
-            onClick={() => handleOpenBoothDialog()}
-            className="bg-primary hover:bg-primary/90 text-white font-semibold shadow-md h-11 px-6 rounded-lg transition-transform active:scale-95 flex-1 sm:flex-none justify-center"
-          >
-            <Plus className="mr-2 h-5 w-5" /> {t('addBooth')}
-          </Button>
-        </div>
+            <Button
+              onClick={() => handleOpenBoothDialog()}
+              className="bg-primary hover:bg-primary/90 text-white font-semibold shadow-md h-11 px-6 rounded-lg transition-transform active:scale-95 flex-1 sm:flex-none justify-center"
+            >
+              <Plus className="mr-2 h-5 w-5" /> {t('addBooth')}
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Top Metrics Cards */}
@@ -1076,6 +1082,8 @@ function BoothsPageContent() {
           selectedElectionId={selectedElectionId}
           onSelectElectionId={setSelectedElectionId}
           dbElections={dbElections}
+          canEdit={canEditBooths}
+          canDelete={canDeleteBooths}
           onOpenDialog={handleOpenBoothDialog}
           onDelete={handleDeleteBooth}
           onOpenAssignAgentsDialog={handleOpenAssignAgentsDialog}
@@ -1092,6 +1100,8 @@ function BoothsPageContent() {
           booths={paginatedBooths}
           isLoading={isLoading}
           currentElection={currentElection}
+          canEdit={canEditBooths}
+          canDelete={canDeleteBooths}
           onOpenDialog={handleOpenBoothDialog}
           onDelete={handleDeleteBooth}
           onOpenAssignAgentsDialog={handleOpenAssignAgentsDialog}

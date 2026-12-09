@@ -30,6 +30,7 @@ import { useCadres, useReorderCadrePositions, useSwapCadres } from '@/hooks/use-
 import { useDistricts } from '@/hooks/use-districts';
 import { useUnions } from '@/hooks/use-unions';
 import { useSessionStorage } from '@/hooks/use-session-storage';
+import { useUser } from '@/contexts/user-context';
 import { cn } from '@/lib/utils';
 
 const iconMap: Record<string, any> = {
@@ -46,6 +47,9 @@ export default function WingDetailsPage() {
   const locale = useLocale();
   const t = useTranslations('Wings');
   const queryClient = useQueryClient();
+  const { isSuperAdmin, hasPermission } = useUser();
+  const canEditWings = isSuperAdmin || hasPermission('wings:write');
+  const canDeleteWings = isSuperAdmin || hasPermission('wings:delete');
   
   const wingId = params.id as string;
   const [sessionLevel, , isMountedLevel] = useSessionStorage('wings_level', 'district');
@@ -136,13 +140,17 @@ export default function WingDetailsPage() {
   const swapMutation = useSwapCadres();
 
   const handleDragStart = (e: React.DragEvent, member: any) => {
+    if (!canEditWings) {
+      e.preventDefault();
+      return;
+    }
     setDraggedCadreId(member.id);
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', member.id);
   };
 
   const handleDragOver = (e: React.DragEvent, targetMember: any) => {
-    if (!draggedCadreId || draggedCadreId === targetMember.id) return;
+    if (!canEditWings || !draggedCadreId || draggedCadreId === targetMember.id) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     if (dragOverCadreId !== targetMember.id) {
@@ -325,7 +333,7 @@ export default function WingDetailsPage() {
             </div>
           </div>
 
-          {(isCoordinatorRole ? memberList.length === 0 : memberList.length < 10) && (
+          {canEditWings && (isCoordinatorRole ? memberList.length === 0 : memberList.length < 10) && (
             <Button 
               size="sm" 
               onClick={() => handleAdd(role)}
@@ -349,13 +357,15 @@ export default function WingDetailsPage() {
                 ? 'Appoint an active cadre as the primary Coordinator to direct this wing in this jurisdiction.'
                 : 'Add up to 10 co-coordinators to assist in wing campaigns, events, and member relations.'}
             </p>
-            <Button 
-              onClick={() => handleAdd(role)}
-              className="bg-[#8F0A1B] hover:bg-[#720815] text-white font-bold rounded-xl shadow-sm px-5 py-2 h-auto text-xs transition-transform active:scale-95 cursor-pointer"
-            >
-              <Plus className="w-4 h-4 mr-1.5" />
-              Assign {role}
-            </Button>
+            {canEditWings && (
+              <Button 
+                onClick={() => handleAdd(role)}
+                className="bg-[#8F0A1B] hover:bg-[#720815] text-white font-bold rounded-xl shadow-sm px-5 py-2 h-auto text-xs transition-transform active:scale-95 cursor-pointer"
+              >
+                <Plus className="w-4 h-4 mr-1.5" />
+                Assign {role}
+              </Button>
+            )}
           </div>
         ) : isCoordinatorRole ? (
           /* Coordinator Executive Leadership Card (Prominent Wide Layout) */
@@ -367,14 +377,15 @@ export default function WingDetailsPage() {
               return (
               <div 
                 key={member.id} 
-                draggable={true}
-                onDragStart={(e) => handleDragStart(e, member)}
-                onDragOver={(e) => handleDragOver(e, member)}
-                onDragLeave={handleDragLeave}
-                onDrop={(e) => handleDrop(e, member)}
-                onDragEnd={handleDragEnd}
+                draggable={canEditWings}
+                onDragStart={canEditWings ? (e) => handleDragStart(e, member) : undefined}
+                onDragOver={canEditWings ? (e) => handleDragOver(e, member) : undefined}
+                onDragLeave={canEditWings ? handleDragLeave : undefined}
+                onDrop={canEditWings ? (e) => handleDrop(e, member) : undefined}
+                onDragEnd={canEditWings ? handleDragEnd : undefined}
                 className={cn(
-                  "group relative overflow-hidden rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 shadow-sm transition-all duration-300 flex flex-col justify-between cursor-grab active:cursor-grabbing",
+                  "group relative overflow-hidden rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 shadow-sm transition-all duration-300 flex flex-col justify-between",
+                  canEditWings && "cursor-grab active:cursor-grabbing",
                   isDraggingThis && "opacity-40 border-dashed border-[#8F0A1B] scale-95 shadow-lg",
                   isOverThis && "ring-2 ring-[#8F0A1B] ring-offset-2 scale-[1.02] border-[#8F0A1B] bg-red-50/30 dark:bg-red-950/20",
                   !isDraggingThis && !isOverThis && "hover:shadow-[0_20px_40px_-12px_rgba(143,10,27,0.15)] hover:border-[#8F0A1B]/50 hover:-translate-y-1"
@@ -401,32 +412,40 @@ export default function WingDetailsPage() {
                     </div>
 
                     {/* Quick Edit/Delete Actions + Drag Handle */}
-                    <div className="flex items-center gap-1 bg-zinc-50 dark:bg-zinc-800/80 p-1 rounded-xl border border-zinc-200/60 dark:border-zinc-700/60 shadow-xs">
-                      <div 
-                        className="p-1 text-zinc-400 hover:text-[#8F0A1B] cursor-grab active:cursor-grabbing rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-                        title={locale === 'ta' ? 'இணை ஒருங்கிணைப்பாளருடன் பொறுப்பை மாற்ற இழுக்கவும்' : 'Drag to swap role with Co-coordinator'}
-                      >
-                        <GripVertical className="w-4 h-4" />
+                    {(canEditWings || canDeleteWings) && (
+                      <div className="flex items-center gap-1 bg-zinc-50 dark:bg-zinc-800/80 p-1 rounded-xl border border-zinc-200/60 dark:border-zinc-700/60 shadow-xs">
+                        {canEditWings && (
+                          <>
+                            <div 
+                              className="p-1 text-zinc-400 hover:text-[#8F0A1B] cursor-grab active:cursor-grabbing rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                              title={locale === 'ta' ? 'இணை ஒருங்கிணைப்பாளருடன் பொறுப்பை மாற்ற இழுக்கவும்' : 'Drag to swap role with Co-coordinator'}
+                            >
+                              <GripVertical className="w-4 h-4" />
+                            </div>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-8 w-8 text-zinc-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg transition-colors cursor-pointer" 
+                              title="Edit position"
+                              onClick={() => handleEdit(member)}
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </Button>
+                          </>
+                        )}
+                        {canDeleteWings && (
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8 text-zinc-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors cursor-pointer" 
+                            title="Remove member"
+                            onClick={() => handleDelete(member)}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        )}
                       </div>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-8 w-8 text-zinc-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg transition-colors cursor-pointer" 
-                        title="Edit position"
-                        onClick={() => handleEdit(member)}
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-8 w-8 text-zinc-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors cursor-pointer" 
-                        title="Remove member"
-                        onClick={() => handleDelete(member)}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
+                    )}
                   </div>
 
                   {/* Profile Layout */}
@@ -496,14 +515,15 @@ export default function WingDetailsPage() {
               return (
               <div 
                 key={member.id} 
-                draggable={true}
-                onDragStart={(e) => handleDragStart(e, member)}
-                onDragOver={(e) => handleDragOver(e, member)}
-                onDragLeave={handleDragLeave}
-                onDrop={(e) => handleDrop(e, member)}
-                onDragEnd={handleDragEnd}
+                draggable={canEditWings}
+                onDragStart={canEditWings ? (e) => handleDragStart(e, member) : undefined}
+                onDragOver={canEditWings ? (e) => handleDragOver(e, member) : undefined}
+                onDragLeave={canEditWings ? handleDragLeave : undefined}
+                onDrop={canEditWings ? (e) => handleDrop(e, member) : undefined}
+                onDragEnd={canEditWings ? handleDragEnd : undefined}
                 className={cn(
-                  "group relative overflow-hidden rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 shadow-xs transition-all duration-300 flex flex-col justify-between cursor-grab active:cursor-grabbing",
+                  "group relative overflow-hidden rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 shadow-xs transition-all duration-300 flex flex-col justify-between",
+                  canEditWings && "cursor-grab active:cursor-grabbing",
                   isDraggingThis && "opacity-40 border-dashed border-[#548777] scale-95 shadow-lg",
                   isOverThis && "ring-2 ring-[#548777] ring-offset-2 scale-[1.02] border-[#548777] bg-teal-50/30 dark:bg-teal-950/20",
                   !isDraggingThis && !isOverThis && "hover:shadow-[0_16px_36px_-10px_rgba(84,135,119,0.18)] hover:border-[#548777]/50 hover:-translate-y-1.5"
@@ -533,32 +553,40 @@ export default function WingDetailsPage() {
                     </div>
 
                     {/* Quick Edit/Delete Actions + Drag Handle */}
-                    <div className="flex items-center gap-0.5 bg-zinc-50 dark:bg-zinc-800/80 p-1 rounded-xl border border-zinc-200/60 dark:border-zinc-700/60 shadow-xs">
-                      <div 
-                        className="p-1 text-zinc-400 hover:text-[#548777] cursor-grab active:cursor-grabbing rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-                        title={locale === 'ta' ? 'வரிசை எண்ணை மாற்ற அல்லது ஒருங்கிணைப்பாளருடன் மாற்ற இழுக்கவும்' : 'Drag to reorder position or swap with Coordinator'}
-                      >
-                        <GripVertical className="w-3.5 h-3.5" />
+                    {(canEditWings || canDeleteWings) && (
+                      <div className="flex items-center gap-0.5 bg-zinc-50 dark:bg-zinc-800/80 p-1 rounded-xl border border-zinc-200/60 dark:border-zinc-700/60 shadow-xs">
+                        {canEditWings && (
+                          <>
+                            <div 
+                              className="p-1 text-zinc-400 hover:text-[#548777] cursor-grab active:cursor-grabbing rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                              title={locale === 'ta' ? 'வரிசை எண்ணை மாற்ற அல்லது ஒருங்கிணைப்பாளருடன் மாற்ற இழுக்கவும்' : 'Drag to reorder position or swap with Coordinator'}
+                            >
+                              <GripVertical className="w-3.5 h-3.5" />
+                            </div>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-7 w-7 text-zinc-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg transition-colors cursor-pointer" 
+                              title="Edit position"
+                              onClick={() => handleEdit(member)}
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </Button>
+                          </>
+                        )}
+                        {canDeleteWings && (
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-7 w-7 text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors cursor-pointer" 
+                            title="Remove member"
+                            onClick={() => handleDelete(member)}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                        )}
                       </div>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-7 w-7 text-zinc-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg transition-colors cursor-pointer" 
-                        title="Edit position"
-                        onClick={() => handleEdit(member)}
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-7 w-7 text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors cursor-pointer" 
-                        title="Remove member"
-                        onClick={() => handleDelete(member)}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
-                    </div>
+                    )}
                   </div>
 
                   {/* Member Profile Info */}
@@ -639,7 +667,7 @@ export default function WingDetailsPage() {
               </span>
             </h3>
           </div>
-          {(isCoordinatorRole ? memberList.length === 0 : memberList.length < 10) && (
+          {canEditWings && (isCoordinatorRole ? memberList.length === 0 : memberList.length < 10) && (
             <Button size="sm" variant="outline" className="rounded-xl shadow-xs bg-white dark:bg-zinc-900" onClick={() => handleAdd(role)}>
               <Plus className="w-4 h-4 mr-1.5" /> Add {role}
             </Button>
@@ -653,13 +681,15 @@ export default function WingDetailsPage() {
                 <TableHead className="font-bold text-zinc-900 dark:text-zinc-100">Member</TableHead>
                 <TableHead className="font-bold text-zinc-900 dark:text-zinc-100">Jurisdiction</TableHead>
                 <TableHead className="font-bold text-zinc-900 dark:text-zinc-100">Contact Number</TableHead>
-                <TableHead className="font-bold text-zinc-900 dark:text-zinc-100 text-right">Actions</TableHead>
+                {(canEditWings || canDeleteWings) && (
+                  <TableHead className="font-bold text-zinc-900 dark:text-zinc-100 text-right">Actions</TableHead>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
               {memberList.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="h-28 text-center text-zinc-400">
+                  <TableCell colSpan={(canEditWings || canDeleteWings) ? 4 : 3} className="h-28 text-center text-zinc-400">
                     No {title.toLowerCase()} assigned yet.
                   </TableCell>
                 </TableRow>
@@ -674,14 +704,15 @@ export default function WingDetailsPage() {
                   return (
                     <TableRow 
                       key={member.id} 
-                      draggable={true}
-                      onDragStart={(e) => handleDragStart(e, member)}
-                      onDragOver={(e) => handleDragOver(e, member)}
-                      onDragLeave={handleDragLeave}
-                      onDrop={(e) => handleDrop(e, member)}
-                      onDragEnd={handleDragEnd}
+                      draggable={canEditWings}
+                      onDragStart={canEditWings ? (e) => handleDragStart(e, member) : undefined}
+                      onDragOver={canEditWings ? (e) => handleDragOver(e, member) : undefined}
+                      onDragLeave={canEditWings ? handleDragLeave : undefined}
+                      onDrop={canEditWings ? (e) => handleDrop(e, member) : undefined}
+                      onDragEnd={canEditWings ? handleDragEnd : undefined}
                       className={cn(
-                        "cursor-grab active:cursor-grabbing transition-colors",
+                        "transition-colors",
+                        canEditWings && "cursor-grab active:cursor-grabbing",
                         isDraggingThis && "opacity-40 bg-zinc-100 dark:bg-zinc-800",
                         isOverThis && "bg-[#8F0A1B]/10 dark:bg-[#8F0A1B]/20 border-y-2 border-[#8F0A1B]",
                         !isDraggingThis && !isOverThis && "hover:bg-zinc-50/50 dark:hover:bg-zinc-800/40"
@@ -689,12 +720,14 @@ export default function WingDetailsPage() {
                     >
                       <TableCell className="font-medium">
                         <div className="flex items-center gap-3">
-                          <div 
-                            className="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 cursor-grab active:cursor-grabbing shrink-0"
-                            title={locale === 'ta' ? 'இழுத்து வரிசை மாற்றவும்' : 'Drag to reorder or swap'}
-                          >
-                            <GripVertical className="w-4 h-4" />
-                          </div>
+                          {canEditWings && (
+                            <div 
+                              className="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 cursor-grab active:cursor-grabbing shrink-0"
+                              title={locale === 'ta' ? 'இழுத்து வரிசை மாற்றவும்' : 'Drag to reorder or swap'}
+                            >
+                              <GripVertical className="w-4 h-4" />
+                            </div>
+                          )}
                           <UserAvatar 
                             src={member.photoUrl} 
                             name={member.name} 
@@ -742,16 +775,25 @@ export default function WingDetailsPage() {
                           <span className="text-xs text-zinc-400 italic">No phone</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-1">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/40 rounded-lg" onClick={() => handleOpenMoveSwap(member)} title="Move or Swap"><ArrowLeftRight className="w-3.5 h-3.5" /></Button><Button variant="ghost" size="icon" className="h-8 w-8 text-zinc-400 hover:text-blue-600 rounded-lg" onClick={() => handleEdit(member)}>
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-zinc-400 hover:text-red-600 rounded-lg" onClick={() => handleDelete(member)}>
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </Button>
-                        </div>
-                      </TableCell>
+                      {(canEditWings || canDeleteWings) && (
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-1">
+                            {canEditWings && (
+                              <>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/40 rounded-lg" onClick={() => handleOpenMoveSwap(member)} title="Move or Swap"><ArrowLeftRight className="w-3.5 h-3.5" /></Button>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 text-zinc-400 hover:text-blue-600 rounded-lg" onClick={() => handleEdit(member)}>
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                </Button>
+                              </>
+                            )}
+                            {canDeleteWings && (
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-zinc-400 hover:text-red-600 rounded-lg" onClick={() => handleDelete(member)}>
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </Button>
+                            )}
+                          </div>
+                        </TableCell>
+                      )}
                     </TableRow>
                   );
                 })

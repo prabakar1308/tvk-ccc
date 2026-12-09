@@ -21,6 +21,7 @@ import { UserAvatar } from "@/components/ui/user-avatar";
 import { translatePersonNameToTamil } from '@/lib/name-translations';
 import { formatDesignation } from '@/components/cadre-card';
 import { KilaiApplicationPrintDialog } from '@/components/kilai-application-print-dialog';
+import { useUser } from '@/contexts/user-context';
 
 export interface CadreViewDialogProps {
   isOpen: boolean;
@@ -38,6 +39,10 @@ export function CadreViewDialog({
   const { data: kilais = [] } = useKilais();
   const { data: booths = [] } = useBooths();
   const locale = useLocale();
+  const { user, isKilaiScoped } = useUser();
+  const canPrintApplicationForm =
+    cadre?.level === 'KILAI' &&
+    (!isKilaiScoped || (Boolean(cadre?.homeKilaiId) && cadre.homeKilaiId === user?.homeKilaiId));
   
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewTitle, setPreviewTitle] = useState<string>('');
@@ -253,7 +258,7 @@ export function CadreViewDialog({
           )}
 
           <DialogFooter className="pt-4 border-t gap-2">
-            {cadre.level === 'KILAI' && (
+            {canPrintApplicationForm && (
               <Button
                 type="button"
                 onClick={() => setIsPrintAppOpen(true)}
@@ -269,23 +274,25 @@ export function CadreViewDialog({
       </DialogContent>
     </Dialog>
 
-    <KilaiApplicationPrintDialog
-      isOpen={isPrintAppOpen}
-      onOpenChange={setIsPrintAppOpen}
-      cadres={cadre ? [cadre] : []}
-      context={{
-        districtName: district?.name || cadre?.district?.name,
-        districtNameTa: (district as { translations?: { ta?: { name?: string } } } | undefined)?.translations?.ta?.name,
-        unionName: union?.name || cadre?.union?.name,
-        unionNameTa: (union as { translations?: { ta?: { name?: string } } } | undefined)?.translations?.ta?.name,
-        panchayatName: cadre?.panchayat || cadre?.area,
-        kilaiName: kilai?.name || cadre?.homeKilai?.name,
-        kilaiNameTa:
-          (kilai as { tamilName?: string; translations?: { ta?: { name?: string } } } | undefined)?.tamilName ||
-          (kilai as { translations?: { ta?: { name?: string } } } | undefined)?.translations?.ta?.name,
-        villageName: cadre?.village,
-      }}
-    />
+    {canPrintApplicationForm && (
+      <KilaiApplicationPrintDialog
+        isOpen={isPrintAppOpen}
+        onOpenChange={setIsPrintAppOpen}
+        cadres={cadre ? [cadre] : []}
+        context={{
+          districtName: district?.name || cadre?.district?.name,
+          districtNameTa: (district as { translations?: { ta?: { name?: string } } } | undefined)?.translations?.ta?.name,
+          unionName: union?.name || cadre?.union?.name,
+          unionNameTa: (union as { translations?: { ta?: { name?: string } } } | undefined)?.translations?.ta?.name,
+          panchayatName: cadre?.panchayat || cadre?.area,
+          kilaiName: kilai?.name || cadre?.homeKilai?.name,
+          kilaiNameTa:
+            (kilai as { tamilName?: string; translations?: { ta?: { name?: string } } } | undefined)?.tamilName ||
+            (kilai as { translations?: { ta?: { name?: string } } } | undefined)?.translations?.ta?.name,
+          villageName: cadre?.village,
+        }}
+      />
+    )}
 
     <Dialog open={!!previewUrl} onOpenChange={(open) => !open && setPreviewUrl(null)}>
       <DialogContent className="max-w-[95vw] md:max-w-[80vw] h-[95vh] p-0 flex flex-col border-none overflow-hidden bg-black/95">

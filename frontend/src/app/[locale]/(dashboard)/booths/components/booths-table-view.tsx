@@ -36,6 +36,8 @@ interface BoothTableRowProps {
   selectedElectionId?: string;
   onSelectElectionId: (electionId: string) => void;
   dbElections: any[];
+  canEdit?: boolean;
+  canDelete?: boolean;
   onOpenDialog: (booth: any) => void;
   onDelete: (boothId: string) => void;
   onOpenAssignAgentsDialog: (booth: any, election?: any) => void;
@@ -56,6 +58,8 @@ const BoothTableRow = React.memo(function BoothTableRow({
   selectedElectionId,
   onSelectElectionId,
   dbElections,
+  canEdit = true,
+  canDelete = true,
   onOpenDialog,
   onDelete,
   onOpenAssignAgentsDialog,
@@ -249,10 +253,15 @@ const BoothTableRow = React.memo(function BoothTableRow({
               <div
                 onClick={(e) => {
                   e.stopPropagation();
-                  onOpenEditElectionDialog(booth, recentElection);
+                  if (canEdit) {
+                    onOpenEditElectionDialog(booth, recentElection);
+                  }
                 }}
-                className="inline-flex flex-col items-center justify-center group/res cursor-pointer hover:scale-105 transition-transform"
-                title="Click to view/edit election result"
+                className={cn(
+                  'inline-flex flex-col items-center justify-center group/res transition-transform',
+                  canEdit && 'cursor-pointer hover:scale-105'
+                )}
+                title={canEdit ? 'Click to view/edit election result' : undefined}
               >
                 <div className="flex items-center gap-1.5">
                   <span className="font-black text-xs sm:text-sm text-[#8F0A1B] dark:text-red-400">
@@ -279,31 +288,37 @@ const BoothTableRow = React.memo(function BoothTableRow({
             );
           })()}
         </TableCell>
-        <TableCell className="text-right py-4 pr-3 w-[8%] min-w-[70px]">
-          <div
-            className="flex justify-end gap-1"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-primary hover:bg-primary/10 rounded-full"
-              onClick={() => onOpenDialog(booth)}
-              title={t('editBooth')}
+        {(canEdit || canDelete) && (
+          <TableCell className="text-right py-4 pr-3 w-[8%] min-w-[70px]">
+            <div
+              className="flex justify-end gap-1"
+              onClick={(e) => e.stopPropagation()}
             >
-              <Edit2 className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-destructive hover:bg-destructive/10 rounded-full"
-              onClick={() => onDelete(booth.id)}
-              title="Delete"
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </div>
-        </TableCell>
+              {canEdit && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-primary hover:bg-primary/10 rounded-full"
+                  onClick={() => onOpenDialog(booth)}
+                  title={t('editBooth')}
+                >
+                  <Edit2 className="h-4 w-4" />
+                </Button>
+              )}
+              {canDelete && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-destructive hover:bg-destructive/10 rounded-full"
+                  onClick={() => onDelete(booth.id)}
+                  title="Delete"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          </TableCell>
+        )}
       </TableRow>
 
       {/* Inline Expanded Details Drawer */}
@@ -314,6 +329,8 @@ const BoothTableRow = React.memo(function BoothTableRow({
           onSelectElectionId={onSelectElectionId}
           dbElections={dbElections}
           currentElection={currentElection}
+          canEdit={canEdit}
+          canDelete={canDelete}
           onOpenAssignAgentsDialog={onOpenAssignAgentsDialog}
           onOpenEditAgentDialog={onOpenEditAgentDialog}
           onRemoveBoothElectionAgent={onRemoveBoothElectionAgent}
@@ -338,6 +355,8 @@ export interface BoothsTableViewProps {
   selectedElectionId?: string;
   onSelectElectionId: (electionId: string) => void;
   dbElections: any[];
+  canEdit?: boolean;
+  canDelete?: boolean;
   onOpenDialog: (booth: any) => void;
   onDelete: (boothId: string) => void;
   onOpenAssignAgentsDialog: (booth: any, election?: any) => void;
@@ -359,6 +378,8 @@ export function BoothsTableViewComponent({
   selectedElectionId,
   onSelectElectionId,
   dbElections,
+  canEdit = true,
+  canDelete = true,
   onOpenDialog,
   onDelete,
   onOpenAssignAgentsDialog,
@@ -406,21 +427,23 @@ export function BoothsTableViewComponent({
             <TableHead className="w-[16%] min-w-[130px] font-semibold text-primary py-4 text-center whitespace-nowrap">
               {t('recentResult')}
             </TableHead>
-            <TableHead className="w-[8%] min-w-[70px] font-semibold text-primary py-4 text-right pr-3">
-              {tCommon('actions')}
-            </TableHead>
+            {(canEdit || canDelete) && (
+              <TableHead className="w-[8%] min-w-[70px] font-semibold text-primary py-4 text-right pr-3">
+                {tCommon('actions')}
+              </TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
           {isLoading ? (
             <TableRow>
-              <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+              <TableCell colSpan={(canEdit || canDelete) ? 7 : 6} className="text-center py-8 text-muted-foreground">
                 {t('loading')}
               </TableCell>
             </TableRow>
           ) : booths.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+              <TableCell colSpan={(canEdit || canDelete) ? 7 : 6} className="text-center py-8 text-muted-foreground">
                 {t('noBooths')}
               </TableCell>
             </TableRow>
@@ -435,6 +458,8 @@ export function BoothsTableViewComponent({
                 selectedElectionId={selectedElectionId}
                 onSelectElectionId={onSelectElectionId}
                 dbElections={dbElections}
+                canEdit={canEdit}
+                canDelete={canDelete}
                 onOpenDialog={onOpenDialog}
                 onDelete={onDelete}
                 onOpenAssignAgentsDialog={onOpenAssignAgentsDialog}

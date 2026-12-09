@@ -10,18 +10,21 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { PermissionsGuard } from '../auth/guards/permissions.guard';
+import { RequirePermissions } from '../auth/decorators/permissions.decorator';
 import { UnionsService } from './unions.service';
 import { CreateUnionDto } from './dto/create-union.dto';
 import { UpdateUnionDto } from './dto/update-union.dto';
 
 @ApiTags('Unions')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @Controller('unions')
 export class UnionsController {
   constructor(private readonly unionsService: UnionsService) {}
 
   @Post()
+  @RequirePermissions('unions:write')
   create(@Body() createUnionDto: CreateUnionDto) {
     return this.unionsService.create(createUnionDto);
   }
@@ -44,11 +47,13 @@ export class UnionsController {
   }
 
   @Patch(':id')
+  @RequirePermissions('unions:write')
   update(@Param('id') id: string, @Body() updateUnionDto: UpdateUnionDto) {
     return this.unionsService.update(id, updateUnionDto);
   }
 
   @Delete(':id')
+  @RequirePermissions('unions:delete')
   remove(@Param('id') id: string) {
     return this.unionsService.remove(id);
   }

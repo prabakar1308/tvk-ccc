@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { I18nService } from '../i18n/i18n.service';
@@ -733,6 +734,35 @@ export class CadreService {
     );
 
     return { message: 'Cadre positions updated successfully', success: true };
+  }
+
+  async assertCadresInKilai(cadreIds: string[], user: any) {
+    if (!user || user.role === 'SUPER_ADMIN') return;
+    const isKilaiScoped =
+      user.scopeLevel === 'KILAI' ||
+      user.role === 'KILAI_SECRETARY' ||
+      user.role === 'KILAI_LEADER';
+    if (!isKilaiScoped) return;
+
+    if (!user.homeKilaiId) {
+      throw new ForbiddenException('User is not assigned to a Kilai');
+    }
+
+    const cadres = await this.prisma.cadre.findMany({
+      where: { id: { in: cadreIds } },
+      select: { id: true, homeKilaiId: true, level: true },
+    });
+
+    if (cadres.length !== cadreIds.length) {
+      throw new NotFoundException('One or more cadres not found');
+    }
+
+    const unauthorized = cadres.some(
+      (c) => c.homeKilaiId !== user.homeKilaiId || c.level !== 'KILAI',
+    );
+    if (unauthorized) {
+      throw new ForbiddenException('You can only modify administrators in your own Kilai');
+    }
   }
 
   async findOne(id: string) {

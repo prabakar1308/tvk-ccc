@@ -24,6 +24,7 @@ import { usePanchayats } from '@/hooks/use-panchayats';
 import { useVillages } from '@/hooks/use-villages';
 import { BoothMultiSelect } from "@/components/shared/booth-multi-select";
 import { cleanRomanize } from "@/lib/utils";
+import { useUser } from "@/contexts/user-context";
 import * as XLSX from 'xlsx';
 import { CreateCadreDto } from '@/services/api/cadres';
 import { i18nApi } from '@/services/api/i18n';
@@ -47,6 +48,7 @@ interface ParsedCadre extends CreateCadreDto {
 export default function ImportCadresPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user, isSuperAdmin, isKilaiScoped, hasPermission } = useUser();
   const paramLevel = searchParams.get('level');
   const paramUnionId = searchParams.get('unionId');
   const paramKilaiId = searchParams.get('kilaiId');
@@ -54,12 +56,30 @@ export default function ImportCadresPage() {
   const paramVillage = searchParams.get('village');
   const paramBooths = searchParams.get('booths') || searchParams.get('boothNo');
 
+  const canImportCadres =
+    isSuperAdmin ||
+    (hasPermission('cadres:write') &&
+      (!isKilaiScoped ||
+        (Boolean(user?.homeKilaiId) &&
+          (!paramLevel || paramLevel === 'KILAI') &&
+          (!paramKilaiId || paramKilaiId === user?.homeKilaiId))));
+
   const parseBoothsParam = (raw: string | null): string[] =>
     raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : [];
 
   const [importLevel, setImportLevel] = useState<string>(paramLevel || 'KILAI');
   const [importUnionId, setImportUnionId] = useState<string>(paramUnionId || '');
   const [importKilaiId, setImportKilaiId] = useState<string>(paramKilaiId || '');
+
+  useEffect(() => {
+    if (isKilaiScoped && user?.homeKilaiId) {
+      setImportLevel('KILAI');
+      if (user.unionId) {
+        setImportUnionId(user.unionId);
+      }
+      setImportKilaiId(user.homeKilaiId);
+    }
+  }, [isKilaiScoped, user?.homeKilaiId, user?.unionId]);
   const [parsedCadres, setParsedCadres] = useState<ParsedCadre[]>([]);
   const [importError, setImportError] = useState<string | null>(null);
   const [duplicateErrors, setDuplicateErrors] = useState<any[]>([]);
@@ -705,6 +725,31 @@ export default function ImportCadresPage() {
     applyOverrides(selectedPanchayat, selectedVillage, newBooths);
   };
 
+  if (!canImportCadres) {
+    const fallbackHref = user?.homeKilaiId ? `/kilais/${user.homeKilaiId}` : '/cadres';
+    return (
+      <div className="mx-auto max-w-lg py-16">
+        <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center space-y-4">
+          <AlertCircle className="h-10 w-10 text-destructive mx-auto" />
+          <div className="space-y-1">
+            <h2 className="text-lg font-bold">Access Restricted</h2>
+            <p className="text-sm text-muted-foreground">
+              {isKilaiScoped
+                ? 'You can only import administrators for your assigned Kilai.'
+                : 'Bulk administrator import is not available in read-only mode.'}
+            </p>
+          </div>
+          <Button variant="outline" asChild>
+            <Link href={fallbackHref}>
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Go Back
+            </Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both pb-12">
       {/* Header */}
@@ -742,7 +787,7 @@ export default function ImportCadresPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2">
             <Label>Import Level</Label>
-            <Select value={importLevel} onValueChange={(value) => setImportLevel(value || '')}>
+            <Select value={importLevel} onValueChange={(value) => setImportLevel(value || '')} disabled={isKilaiScoped}>
               <SelectTrigger className="w-full text-base">
                 <SelectValue placeholder="Select level">
                   {importLevel === 'DISTRICT' ? 'District' : importLevel === 'UNION' ? 'Organizational Unit' : importLevel === 'KILAI' ? 'Kilai' : ''}
@@ -762,7 +807,7 @@ export default function ImportCadresPage() {
               <Select value={importUnionId} onValueChange={(value) => {
                 setImportUnionId(value || '');
                 if (importLevel === 'KILAI') setImportKilaiId(''); // Reset Kilai when Org Unit changes
-              }}>
+              }} disabled={isKilaiScoped}>
                 <SelectTrigger className="w-full text-base">
                   <SelectValue placeholder="Select Organizational Unit">
                     {importUnionId ? unions.find((u: any) => String(u.id) === importUnionId)?.name : undefined}
@@ -781,7 +826,7 @@ export default function ImportCadresPage() {
             <>
               <div className="space-y-2 animate-in fade-in zoom-in-95 duration-200">
                 <Label>Select Kilai</Label>
-                <Select value={importKilaiId} onValueChange={(value) => setImportKilaiId(value || '')} disabled={!importUnionId}>
+                <Select value={importKilaiId} onValueChange={(value) => setImportKilaiId(value || '')} disabled={!importUnionId || isKilaiScoped}>
                   <SelectTrigger className="w-full text-base">
                     <SelectValue placeholder="Select Kilai">
                       {importKilaiId ? kilais.find((k: any) => String(k.id) === importKilaiId)?.name : undefined}

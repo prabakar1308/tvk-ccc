@@ -30,6 +30,7 @@
     "roleDistrictLeader": "District Admin",
     "roleUnionLeader": "Union Admin",
     "roleKilaiLeader": "Kilai Admin",
+    "roleKilaiSecretary": "Kilai Secretary",
     "roleCadre": "Cadre"
   },
   "Footer": {
