@@ -155,6 +155,11 @@ export class CadreService {
       p.memberId = p.voterId;
     }
 
+    // Auto-generate internal Member ID when omitted/cleared so Voter ID & Member ID remain optional
+    if (!p.memberId && (!isUpdate || payload.memberId !== undefined)) {
+      p.memberId = `TVK-M-${Date.now().toString().slice(-6)}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    }
+
     if (p.phone !== undefined) {
       p.phone = p.phone && String(p.phone).trim() ? String(p.phone).trim() : null;
     }
@@ -338,9 +343,6 @@ export class CadreService {
 
     if (!sanitized.name) {
       throw new BadRequestException('Name is required.');
-    }
-    if (!sanitized.memberId) {
-      throw new BadRequestException('Member ID / Voter ID is required.');
     }
 
     await this.checkDuplicates(sanitized);

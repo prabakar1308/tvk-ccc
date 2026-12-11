@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import {
+  useKilai,
   useGrantKilaiSecretaryAccess,
   useRevokeKilaiSecretaryAccess,
 } from '@/hooks/use-kilais';
@@ -62,7 +63,15 @@ export function KilaiSecretaryAccessDialog({
   const grantMutation = useGrantKilaiSecretaryAccess();
   const revokeMutation = useRevokeKilaiSecretaryAccess();
 
-  const cadres: any[] = useMemo(() => kilai?.kilaiCadres || [], [kilai?.kilaiCadres]);
+  const { data: fetchedKilai, isLoading: isLoadingKilai } = useKilai(
+    isOpen && kilai?.id ? String(kilai.id) : '',
+  );
+  const resolvedKilai = fetchedKilai || kilai;
+
+  const cadres: any[] = useMemo(
+    () => resolvedKilai?.kilaiCadres || [],
+    [resolvedKilai?.kilaiCadres],
+  );
 
   const activeSecretaries = useMemo(() => {
     return cadres.filter((c) => {
@@ -296,8 +305,8 @@ export function KilaiSecretaryAccessDialog({
               </DialogTitle>
               <DialogDescription className="text-xs sm:text-sm mt-0.5">
                 {isTa
-                  ? `${kilai?.name} கிளையை மட்டும் திருத்தவும், மற்ற அனைத்தையும் பார்வையிடவும் அனுமதி வழங்கவும்.`
-                  : `Grant login access for ${kilai?.name} Secretary (can edit only this Kilai; read-only everywhere else).`}
+                  ? `${resolvedKilai?.name} கிளையை மட்டும் திருத்தவும், மற்ற அனைத்தையும் பார்வையிடவும் அனுமதி வழங்கவும்.`
+                  : `Grant login access for ${resolvedKilai?.name} Secretary (can edit only this Kilai; read-only everywhere else).`}
               </DialogDescription>
             </div>
           </div>
@@ -374,7 +383,12 @@ export function KilaiSecretaryAccessDialog({
               />
             </div>
 
-            {cadres.length === 0 ? (
+            {isLoadingKilai && !resolvedKilai?.kilaiCadres ? (
+              <div className="p-8 flex flex-col items-center justify-center gap-2 text-xs text-muted-foreground rounded-xl border border-dashed">
+                <Loader2 className="w-5 h-5 animate-spin text-[#8F0A1B]" />
+                <span>{isTa ? 'நிர்வாகிகள் விவரங்கள் ஏற்றப்படுகின்றன...' : 'Loading Kilai administrators...'}</span>
+              </div>
+            ) : cadres.length === 0 ? (
               <div className="p-6 text-center rounded-xl border border-dashed text-xs text-muted-foreground">
                 {isTa
                   ? 'இந்த கிளையில் நிர்வாகிகள் யாரும் இல்லை. முதலில் செயலாளரைப் பதிவு செய்யவும்.'

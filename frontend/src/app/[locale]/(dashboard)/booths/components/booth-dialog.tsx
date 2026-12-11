@@ -82,7 +82,7 @@ export function BoothDialog({
         <form onSubmit={onSubmit} className="space-y-6 mt-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="boothNo">{t('boothNumber')} *</Label>
+              <Label htmlFor="boothNo" required>{t('boothNumber')}</Label>
               <Input
                 id="boothNo"
                 value={formData.boothNo}
@@ -103,7 +103,7 @@ export function BoothDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="name">{t('boothName')} *</Label>
+            <Label htmlFor="name" required>{t('boothName')}</Label>
             <Input
               id="name"
               value={formData.name}

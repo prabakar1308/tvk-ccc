@@ -441,8 +441,8 @@ export function AssignAgentsDialog({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label htmlFor="ba-name" className="text-xs font-bold">
-                  {locale === 'ta' ? 'பெயர் (ஆங்கிலம்) *' : 'Name *'}
+                <Label htmlFor="ba-name" required>
+                  {locale === 'ta' ? 'பெயர் (ஆங்கிலம்)' : 'Name'}
                 </Label>
                 <Input
                   id="ba-name"
@@ -477,8 +477,8 @@ export function AssignAgentsDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="ba-phone" className="text-xs font-bold">
-                {locale === 'ta' ? 'மொபைல் எண் *' : 'Mobile No *'}
+              <Label htmlFor="ba-phone" required>
+                {locale === 'ta' ? 'மொபைல் எண்' : 'Mobile No'}
               </Label>
               <Input
                 id="ba-phone"
@@ -553,12 +553,12 @@ export function AssignAgentsDialog({
                   {locale === 'ta' ? 'ஊராட்சி' : 'Panchayat'}
                 </Label>
                 <Popover open={isPanchayatOpen} onOpenChange={setIsPanchayatOpen}>
-                  <PopoverTrigger className="flex h-9 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm hover:bg-accent hover:text-accent-foreground font-normal">
+                  <PopoverTrigger className="flex h-9 w-full items-center justify-between rounded-lg border border-input bg-zinc-50/75 px-3 py-1.5 text-base sm:text-sm font-medium shadow-[0_1px_2px_0_rgb(0_0_0/0.03)] transition-[color,background-color,border-color,box-shadow] hover:border-zinc-400 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-primary/15 dark:bg-zinc-900/50 dark:hover:border-zinc-600 outline-none">
                     <span
                       className={
                         agentForm.panchayat
                           ? 'text-foreground font-medium truncate'
-                          : 'text-muted-foreground truncate'
+                          : 'font-normal text-muted-foreground/75 truncate'
                       }
                     >
                       {agentForm.panchayat
@@ -704,12 +704,12 @@ export function AssignAgentsDialog({
                   {locale === 'ta' ? 'கிராமம்' : 'Village'}
                 </Label>
                 <Popover open={isVillageOpen} onOpenChange={setIsVillageOpen}>
-                  <PopoverTrigger className="flex h-9 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm hover:bg-accent hover:text-accent-foreground font-normal">
+                  <PopoverTrigger className="flex h-9 w-full items-center justify-between rounded-lg border border-input bg-zinc-50/75 px-3 py-1.5 text-base sm:text-sm font-medium shadow-[0_1px_2px_0_rgb(0_0_0/0.03)] transition-[color,background-color,border-color,box-shadow] hover:border-zinc-400 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-primary/15 dark:bg-zinc-900/50 dark:hover:border-zinc-600 outline-none">
                     <span
                       className={
                         agentForm.village
                           ? 'text-foreground font-medium truncate'
-                          : 'text-muted-foreground truncate'
+                          : 'font-normal text-muted-foreground/75 truncate'
                       }
                     >
                       {agentForm.village

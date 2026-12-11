@@ -163,7 +163,7 @@ export default function UnionsPage() {
             <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
               <div className="overflow-y-auto px-6 py-4 space-y-4 flex-1 overscroll-contain">
                 <div className="space-y-2">
-                  <Label htmlFor="name">{t('unionName')} *</Label>
+                  <Label htmlFor="name" required>{t('unionName')}</Label>
                   <Input 
                     id="name" 
                     value={formData.name}
@@ -172,7 +172,7 @@ export default function UnionsPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="group">{tForms('group')} *</Label>
+                  <Label htmlFor="group" required>{tForms('group')}</Label>
                   <Select 
                     value={formData.group} 
                     onValueChange={(val) => setFormData({...formData, group: val || ''})}
@@ -189,7 +189,7 @@ export default function UnionsPage() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="unitType">{tForms('unitType') || 'Unit Type'} *</Label>
+                  <Label htmlFor="unitType" required>{tForms('unitType') || 'Unit Type'}</Label>
                   <Select 
                     value={formData.unitType} 
                     onValueChange={(val) => setFormData({...formData, unitType: val || ''})}
@@ -234,7 +234,7 @@ export default function UnionsPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="contactName">{tForms('contactName')}</Label>
+                  <Label htmlFor="contactName" optional>{tForms('contactName')}</Label>
                   <Input 
                     id="contactName" 
                     value={formData.contactName}
@@ -242,7 +242,7 @@ export default function UnionsPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="contactPhone">{tForms('contactPhone')}</Label>
+                  <Label htmlFor="contactPhone" optional>{tForms('contactPhone')}</Label>
                   <Input 
                     id="contactPhone" 
                     value={formData.contactPhone}

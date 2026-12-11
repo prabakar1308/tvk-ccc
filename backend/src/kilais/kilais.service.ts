@@ -278,11 +278,32 @@ export class KilaisService {
       orderBy: { createdAt: 'desc' },
     });
 
+    const kilaiIds = kilais.map((k) => k.id);
+    const activeSecGroups = kilaiIds.length
+      ? await this.prisma.cadre.groupBy({
+          by: ['homeKilaiId'],
+          where: {
+            homeKilaiId: { in: kilaiIds },
+            level: 'KILAI',
+            user: {
+              role: {
+                name: { in: ['KILAI_SECRETARY', 'KILAI_LEADER'] },
+              },
+            },
+          },
+          _count: { _all: true },
+        })
+      : [];
+    const secCountMap = new Map(
+      activeSecGroups.map((g) => [g.homeKilaiId, g._count._all]),
+    );
+
     return kilais.map((kilai) => {
       const { cadres, ...rest } = kilai;
       return {
         ...rest,
         secretary: cadres && cadres.length > 0 ? cadres[0] : null,
+        secretaryAccessCount: secCountMap.get(kilai.id) || 0,
       };
     });
   }

@@ -101,8 +101,8 @@ export function MultiSelectDropdown({
             aria-expanded={open} 
             disabled={disabled}
             className={cn(
-              "w-full justify-between font-normal h-auto min-h-[40px] py-2 flex items-center",
-              value.length === 0 && "text-muted-foreground"
+              "w-full justify-between font-medium h-auto min-h-9 rounded-lg border-input bg-zinc-50/75 px-3 py-1.5 text-base sm:text-sm shadow-[0_1px_2px_0_rgb(0_0_0/0.03)] hover:bg-zinc-50 hover:border-zinc-400 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-primary/15 dark:bg-zinc-900/50 dark:hover:bg-zinc-900 dark:hover:border-zinc-600 flex items-center",
+              value.length === 0 && "font-normal text-muted-foreground/75"
             )} 
           />
         }

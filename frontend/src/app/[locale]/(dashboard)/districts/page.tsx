@@ -107,7 +107,7 @@ export default function DistrictsPage() {
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4 pt-4">
               <div className="space-y-2">
-                <Label htmlFor="name">{t('districtName')} *</Label>
+                <Label htmlFor="name" required>{t('districtName')}</Label>
                 <Input 
                   id="name" 
                   value={formData.name}
@@ -116,7 +116,7 @@ export default function DistrictsPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="contactName">{t('contactName')}</Label>
+                <Label htmlFor="contactName" optional>{t('contactName')}</Label>
                 <Input 
                   id="contactName" 
                   value={formData.contactName}
@@ -124,7 +124,7 @@ export default function DistrictsPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="contactPhone">{t('contactPhone')}</Label>
+                <Label htmlFor="contactPhone" optional>{t('contactPhone')}</Label>
                 <Input 
                   id="contactPhone" 
                   value={formData.contactPhone}
@@ -132,7 +132,7 @@ export default function DistrictsPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="contactEmail">{t('contactEmail')}</Label>
+                <Label htmlFor="contactEmail" optional>{t('contactEmail')}</Label>
                 <Input 
                   id="contactEmail" 
                   type="email"

@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { VoiceInput } from '@/components/ui/voice-input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -254,36 +255,42 @@ export function KilaiEditDialog({
 
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="edit-kilai-name" className="text-xs font-bold">
-                {isTa ? 'கிளையின் பெயர் (ஆங்கிலம்) *' : 'Kilai Name (English) *'}
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="edit-kilai-name" required>
+                {isTa ? 'கிளையின் பெயர் (ஆங்கிலம்)' : 'Kilai Name (English)'}
               </Label>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-semibold">
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-semibold shrink-0">
                 EN
               </span>
             </div>
-            <Input
+            <VoiceInput
               id="edit-kilai-name"
               value={formData.name}
-              onChange={(e) => handleNameChange(e.target.value)}
+              onValueChange={handleNameChange}
+              speechLang="en-IN"
+              enableSpeech={isOpen}
+              micLabel={isTa ? 'ஆங்கில கிளை பெயரை பேசவும்' : 'Dictate English kilai name'}
               required
             />
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="edit-kilai-tamil-name" className="text-xs font-bold flex items-center gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="edit-kilai-tamil-name" className="flex items-center gap-1.5">
                 <span>{isTa ? 'கிளையின் பெயர் (தமிழ்)' : 'Kilai Name (Tamil)'}</span>
                 <Sparkles className="w-3 h-3 text-amber-500" />
               </Label>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200 border border-amber-200 dark:border-amber-800 font-semibold shrink-0">
                 TA
               </span>
             </div>
-            <Input
+            <VoiceInput
               id="edit-kilai-tamil-name"
               value={formData.tamilName || ''}
-              onChange={(e) => handleTamilNameChange(e.target.value)}
+              onValueChange={handleTamilNameChange}
+              speechLang="ta-IN"
+              enableSpeech={isOpen}
+              micLabel={isTa ? 'தமிழ் கிளை பெயரை பேசவும்' : 'Dictate Tamil kilai name'}
             />
             {isTranslating && (
               <p className="text-[11px] text-primary flex items-center gap-1.5">
@@ -353,7 +360,7 @@ export function KilaiEditDialog({
 
           {/* Union Selection */}
           <div className="space-y-2">
-            <Label>{isTa ? 'ஒன்றியம்' : 'Union'} *</Label>
+            <Label required>{isTa ? 'ஒன்றியம்' : 'Union'}</Label>
             <Select
               value={formData.unionId}
               disabled={lockUnion}
@@ -392,8 +399,8 @@ export function KilaiEditDialog({
           <div className="space-y-2 flex flex-col">
             <Label>{isTa ? 'ஊராட்சி / வார்டு' : 'Panchayat / Ward'}</Label>
             <Popover open={isPanchayatOpen} onOpenChange={setIsPanchayatOpen}>
-              <PopoverTrigger className="flex h-11 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm hover:bg-accent hover:text-accent-foreground font-normal">
-                <span className={formData.panchayatId || formData.panchayat ? 'text-foreground font-medium' : 'text-muted-foreground'}>
+              <PopoverTrigger className="flex h-9 w-full items-center justify-between rounded-lg border border-input bg-zinc-50/75 px-3 py-1.5 text-base sm:text-sm font-medium shadow-[0_1px_2px_0_rgb(0_0_0/0.03)] transition-[color,background-color,border-color,box-shadow] hover:border-zinc-400 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-primary/15 dark:bg-zinc-900/50 dark:hover:border-zinc-600 outline-none">
+                <span className={formData.panchayatId || formData.panchayat ? 'text-foreground font-medium truncate' : 'font-normal text-muted-foreground/75 truncate'}>
                   {(() => {
                     const matched = unionPanchayats?.find(
                       (p) =>
@@ -466,7 +473,7 @@ export function KilaiEditDialog({
           <div className="space-y-2 flex flex-col">
             <Label>{isTa ? 'இணைக்கப்பட்ட சாவடிகள்' : 'Linked Booths'}</Label>
             <Popover>
-              <PopoverTrigger className="flex h-auto min-h-11 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm hover:bg-accent hover:text-accent-foreground font-normal">
+              <PopoverTrigger className="flex h-auto min-h-9 w-full items-center justify-between rounded-lg border border-input bg-zinc-50/75 px-3 py-1.5 text-base sm:text-sm font-medium shadow-[0_1px_2px_0_rgb(0_0_0/0.03)] transition-[color,background-color,border-color,box-shadow] hover:border-zinc-400 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-primary/15 dark:bg-zinc-900/50 dark:hover:border-zinc-600 outline-none">
                 <div className="flex flex-wrap gap-1 items-center">
                   {formData.linkedBooths && formData.linkedBooths.length > 0 ? (
                     formData.linkedBooths.map((boothId) => {

@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { VoiceInput } from "@/components/ui/voice-input";
 import { Search, Eye, Building2, Plus, Edit2, Trash2, Check, ChevronsUpDown, X, Download, Upload, PhoneCall, LayoutGrid, List, MapPin, Store, Users, Layers, ShieldCheck, Sparkles, Loader2 } from "lucide-react";
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -50,6 +51,7 @@ import { translatePersonNameToTamil } from '@/lib/name-translations';
 import { translateAreaToTamil, translateAreaToEnglish } from '@/lib/area-translations';
 import { i18nApi } from '@/services/api/i18n';
 import { KilaisFilters } from './components/kilais-filters';
+import { KilaiSecretaryAccessDialog } from './components/kilai-secretary-access-dialog';
 
 function getKilaiCadreStatus(count: number, locale: string) {
   if (count >= 15) {
@@ -367,6 +369,7 @@ export default function KilaisPage() {
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [secretaryAccessKilai, setSecretaryAccessKilai] = useState<any | null>(null);
   const [callConfirmation, setCallConfirmation] = useState<{name: string, phone: string} | null>(null);
   const [isPanchayatOpen, setIsPanchayatOpen] = useState(false);
   const [isTranslating, setIsTranslating] = useState(false);
@@ -766,38 +769,44 @@ export default function KilaisPage() {
               {/* Bilingual Kilai Name Inputs */}
               {/* <div className="grid grid-cols-1 sm:grid-cols-2 gap-3"> */}
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="name" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                      <span>{locale === 'ta' ? 'கிளையின் பெயர் (ஆங்கிலம்) *' : 'Kilai Name (English) *'}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="name" required>
+                      <span>{locale === 'ta' ? 'கிளையின் பெயர் (ஆங்கிலம்)' : 'Kilai Name (English)'}</span>
                     </Label>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-semibold">
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-semibold shrink-0">
                       EN
                     </span>
                   </div>
-                  <Input 
-                    id="name" 
+                  <VoiceInput
+                    id="name"
                     value={formData.name}
-                    onChange={(e) => handleNameChange(e.target.value)}
+                    onValueChange={handleNameChange}
                     placeholder="e.g. Sethakuppam"
-                    required 
+                    speechLang="en-IN"
+                    enableSpeech={isModalOpen}
+                    micLabel={locale === 'ta' ? 'ஆங்கில கிளை பெயரை பேசவும்' : 'Dictate English kilai name'}
+                    required
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="tamilName" className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="tamilName" className="flex items-center gap-1.5">
                       <span>{locale === 'ta' ? 'கிளையின் பெயர் (தமிழ்)' : 'Kilai Name (Tamil)'}</span>
                       <Sparkles className="w-3 h-3 text-amber-500" />
                     </Label>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200 border border-amber-200 dark:border-amber-800 font-semibold">
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200 border border-amber-200 dark:border-amber-800 font-semibold shrink-0">
                       TA
                     </span>
                   </div>
-                  <Input 
-                    id="tamilName" 
+                  <VoiceInput
+                    id="tamilName"
                     value={formData.tamilName || ''}
-                    onChange={(e) => handleTamilNameChange(e.target.value)}
+                    onValueChange={handleTamilNameChange}
                     placeholder="எ.கா. சீதக்குப்பம்"
+                    speechLang="ta-IN"
+                    enableSpeech={isModalOpen}
+                    micLabel={locale === 'ta' ? 'தமிழ் கிளை பெயரை பேசவும்' : 'Dictate Tamil kilai name'}
                   />
                 </div>
 
@@ -820,7 +829,7 @@ export default function KilaisPage() {
               {/* </div> */}
               {/* 1. Union Selection */}
               <div className="space-y-2">
-                <Label htmlFor="unionId">{t('union')} *</Label>
+                <Label htmlFor="unionId" required>{t('union')}</Label>
                 <Select 
                   value={formData.unionId} 
                   disabled={isContextKilaiScoped}
@@ -853,10 +862,10 @@ export default function KilaisPage() {
 
               {/* 2. Panchayat / Ward Selection */}
               <div className="space-y-2 flex flex-col">
-                <Label htmlFor="panchayat">{locale === 'ta' ? 'ஊராட்சி / வார்டு' : 'Panchayat / Ward'} *</Label>
+                <Label htmlFor="panchayat" required>{locale === 'ta' ? 'ஊராட்சி / வார்டு' : 'Panchayat / Ward'}</Label>
                 <Popover open={isPanchayatOpen} onOpenChange={setIsPanchayatOpen}>
-                  <PopoverTrigger className="flex h-11 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm hover:bg-accent hover:text-accent-foreground font-normal">
-                    <span className={formData.panchayatId || formData.panchayat ? "text-foreground font-medium" : "text-muted-foreground"}>
+                  <PopoverTrigger className="flex h-9 w-full items-center justify-between rounded-lg border border-input bg-zinc-50/75 px-3 py-1.5 text-base sm:text-sm font-medium shadow-[0_1px_2px_0_rgb(0_0_0/0.03)] transition-[color,background-color,border-color,box-shadow] hover:border-zinc-400 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-primary/15 dark:bg-zinc-900/50 dark:hover:border-zinc-600 outline-none">
+                    <span className={formData.panchayatId || formData.panchayat ? "text-foreground font-medium truncate" : "font-normal text-muted-foreground/75 truncate"}>
                       {(() => {
                         const matched = unionPanchayats?.find(p => p.id === formData.panchayatId || p.name.toLowerCase() === (formData.panchayat || '').toLowerCase());
                         if (matched) {
@@ -928,7 +937,7 @@ export default function KilaisPage() {
               <div className="space-y-2 flex flex-col">
                 <Label>{t('linkedBooths')}</Label>
                 <Popover>
-                  <PopoverTrigger className="flex h-auto min-h-11 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm hover:bg-accent hover:text-accent-foreground font-normal">
+                  <PopoverTrigger className="flex h-auto min-h-9 w-full items-center justify-between rounded-lg border border-input bg-zinc-50/75 px-3 py-1.5 text-base sm:text-sm font-medium shadow-[0_1px_2px_0_rgb(0_0_0/0.03)] transition-[color,background-color,border-color,box-shadow] hover:border-zinc-400 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-primary/15 dark:bg-zinc-900/50 dark:hover:border-zinc-600 outline-none">
                       <div className="flex flex-wrap gap-1 items-center">
                         {formData.linkedBooths && formData.linkedBooths.length > 0 ? (
                           formData.linkedBooths.map((boothId) => {
@@ -1136,20 +1145,40 @@ export default function KilaisPage() {
                             </span>
                           </TableCell>
                           <TableCell className="text-right py-4">
-                            <div className="flex justify-end gap-2 transition-opacity">
+                            <div className="flex justify-end gap-1.5 transition-opacity">
                               {canEditKilai(kilai.id) && (
-                                <Button onClick={() => handleOpenEdit(kilai)} variant="ghost" size="icon" className="h-8 w-8 text-primary hover:text-primary hover:bg-primary/10 rounded-full">
+                                <Button onClick={() => handleOpenEdit(kilai)} variant="ghost" size="icon" className="h-8 w-8 text-primary hover:text-primary hover:bg-primary/10 rounded-full" title={tCommon('edit')}>
                                   <Edit2 className="h-4 w-4" />
                                 </Button>
                               )}
                               {canDeleteKilai && (
-                                <Button onClick={() => handleDelete(kilai.id)} variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10 rounded-full">
+                                <Button onClick={() => handleDelete(kilai.id)} variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10 rounded-full" title={tCommon('delete')}>
                                   <Trash2 className="h-4 w-4" />
                                 </Button>
                               )}
-                              <Button render={<Link href={`/kilais/${kilai.id}`} />} nativeButton={false} variant="ghost" size="icon" className="h-8 w-8 text-primary hover:text-primary hover:bg-primary/10 rounded-full">
+                              {/* <Button render={<Link href={`/kilais/${kilai.id}`} />} nativeButton={false} variant="ghost" size="icon" className="h-8 w-8 text-primary hover:text-primary hover:bg-primary/10 rounded-full" title={locale === 'ta' ? 'காண்க' : 'View'}>
                                 <Eye className="h-4 w-4" />
-                              </Button>
+                              </Button> */}
+                              {isSuperAdmin && (
+                                <Button
+                                  onClick={() => setSecretaryAccessKilai(kilai)}
+                                  variant="ghost"
+                                  size="icon"
+                                  title={locale === 'ta' ? 'செயலாளர் அணுகல்' : 'Secretary Access'}
+                                  aria-label={locale === 'ta' ? 'செயலாளர் அணுகல்' : 'Secretary Access'}
+                                  className={cn(
+                                    'relative h-8 w-8 rounded-full cursor-pointer',
+                                    ((kilai as any).secretaryAccessCount || 0) > 0
+                                      ? 'text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40'
+                                      : 'text-[#8F0A1B] hover:text-[#8F0A1B] hover:bg-[#8F0A1B]/10',
+                                  )}
+                                >
+                                  <ShieldCheck className="h-4 w-4" />
+                                  {((kilai as any).secretaryAccessCount || 0) > 0 && (
+                                    <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-500 ring-1 ring-white dark:ring-zinc-900" />
+                                  )}
+                                </Button>
+                              )}
                             </div>
                           </TableCell>
                         </TableRow>
@@ -1188,15 +1217,17 @@ export default function KilaisPage() {
                       <div className="absolute -top-16 -right-16 w-32 h-32 bg-gradient-to-br from-[#8F0A1B]/10 via-[#FFC72C]/10 to-transparent rounded-full blur-2xl group-hover:scale-150 group-hover:opacity-100 opacity-30 transition-all duration-500 pointer-events-none" />
                       <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#8F0A1B] via-[#D97706] to-[#FFC72C] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
-                      {/* Desktop Action Buttons Overlay (Top-Right on Hover) */}
-                      {(canEditKilai(kilai.id) || canDeleteKilai) && (
-                        <div className="hidden md:flex absolute top-3.5 right-3.5 items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-x-1 group-hover:translate-x-0 z-10">
+                      {/* Desktop Action Buttons Overlay (Top-Right) */}
+                      {(isSuperAdmin || canEditKilai(kilai.id) || canDeleteKilai) && (
+                        <div className="hidden md:flex absolute top-3.5 right-3.5 items-center gap-1.5 z-10">
+                          
                           {canEditKilai(kilai.id) && (
                             <Button 
                               onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleOpenEdit(kilai); }} 
                               variant="ghost" 
                               size="icon" 
-                              className="h-8 w-8 text-zinc-500 hover:text-[#8F0A1B] hover:bg-[#8F0A1B]/10 rounded-full transition-colors bg-white/80 dark:bg-zinc-800/80 shadow-xs border border-zinc-200/50 dark:border-zinc-700/50"
+                              title={tCommon('edit')}
+                              className="h-8 w-8 text-zinc-500 hover:text-[#8F0A1B] hover:bg-[#8F0A1B]/10 rounded-full transition-all bg-white/80 dark:bg-zinc-800/80 shadow-xs border border-zinc-200/50 dark:border-zinc-700/50 opacity-0 group-hover:opacity-100"
                             >
                               <Edit2 className="h-3.5 w-3.5" />
                             </Button>
@@ -1206,9 +1237,34 @@ export default function KilaisPage() {
                               onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleDelete(kilai.id); }} 
                               variant="ghost" 
                               size="icon" 
-                              className="h-8 w-8 text-zinc-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-full transition-colors bg-white/80 dark:bg-zinc-800/80 shadow-xs border border-zinc-200/50 dark:border-zinc-700/50"
+                              title={tCommon('delete')}
+                              className="h-8 w-8 text-zinc-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-full transition-all bg-white/80 dark:bg-zinc-800/80 shadow-xs border border-zinc-200/50 dark:border-zinc-700/50 opacity-0 group-hover:opacity-100"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                          {isSuperAdmin && (
+                            <Button
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setSecretaryAccessKilai(kilai);
+                              }}
+                              variant="ghost"
+                              size="icon"
+                              title={locale === 'ta' ? 'செயலாளர் அணுகல்' : 'Secretary Access'}
+                              aria-label={locale === 'ta' ? 'செயலாளர் அணுகல்' : 'Secretary Access'}
+                              className={cn(
+                                'relative h-8 w-8 rounded-full transition-colors bg-white/90 dark:bg-zinc-800/90 shadow-xs border cursor-pointer',
+                                ((kilai as any).secretaryAccessCount || 0) > 0
+                                  ? 'text-emerald-700 border-emerald-200 hover:bg-emerald-50 dark:text-emerald-400 dark:border-emerald-800'
+                                  : 'text-[#8F0A1B] border-zinc-200/70 hover:bg-[#8F0A1B]/10 dark:border-zinc-700/70',
+                              )}
+                            >
+                              <ShieldCheck className="h-3.5 w-3.5" />
+                              {((kilai as any).secretaryAccessCount || 0) > 0 && (
+                                <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-1 ring-white dark:ring-zinc-900" />
+                              )}
                             </Button>
                           )}
                         </div>
@@ -1216,7 +1272,7 @@ export default function KilaisPage() {
 
                       <Link href={`/kilais/${kilai.id}`} className="flex-1 flex flex-col cursor-pointer p-5 pb-4 md:pb-5">
                         {/* Header Section */}
-                        <div className="flex items-center gap-3 mb-3.5 pr-0 md:pr-18">
+                        <div className={cn('flex items-center gap-3 mb-3.5 pr-0', (isSuperAdmin || canEditKilai(kilai.id) || canDeleteKilai) && 'md:pr-28')}>
                           <div className="w-11 h-11 rounded-xl shadow-xs shrink-0 flex items-center justify-center border bg-red-50 text-[#8F0A1B] border-red-100 dark:bg-red-950/40 dark:text-red-400 dark:border-red-900/40 transition-transform group-hover:scale-105 duration-300 mt-0.5">
                             <Building2 className="h-5 w-5" />
                           </div>
@@ -1350,12 +1406,33 @@ export default function KilaisPage() {
                       </Link>
 
                       {/* Mobile Actions Footer */}
-                      {(canEditKilai(kilai.id) || canDeleteKilai) && (
-                        <div className="flex md:hidden items-center justify-between gap-2 px-4 py-2.5 border-t border-zinc-100 dark:border-zinc-800/80 bg-zinc-50/70 dark:bg-zinc-900/60 mt-auto">
-                          <span className="text-[11px] font-semibold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">
+                      {(isSuperAdmin || canEditKilai(kilai.id) || canDeleteKilai) && (
+                        <div className="flex md:hidden items-center justify-center gap-2 px-4 py-2.5 border-t border-zinc-100 dark:border-zinc-800/80 bg-zinc-50/70 dark:bg-zinc-900/60 mt-auto">
+                          {/* <span className="text-[11px] font-semibold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">
                             {tCommon('actions')}
-                          </span>
-                          <div className="flex items-center gap-2">
+                          </span> */}
+                          <div className="flex items-center gap-2 flex-wrap justify-end">
+                            {isSuperAdmin && (
+                              <Button
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  setSecretaryAccessKilai(kilai);
+                                }}
+                                variant="outline"
+                                size="sm"
+                                title={locale === 'ta' ? 'செயலாளர் அணுகல்' : 'Secretary Access'}
+                                className={cn(
+                                  'h-8 px-2.5 text-xs font-semibold rounded-lg transition-colors bg-white dark:bg-zinc-800 shadow-2xs gap-1.5',
+                                  ((kilai as any).secretaryAccessCount || 0) > 0
+                                    ? 'text-emerald-700 border-emerald-200 hover:bg-emerald-50 dark:text-emerald-400 dark:border-emerald-800'
+                                    : 'text-[#8F0A1B] border-[#8F0A1B]/30 hover:bg-[#8F0A1B]/5',
+                                )}
+                              >
+                                <ShieldCheck className="h-3.5 w-3.5" />
+                                <span>{locale === 'ta' ? 'அணுகல்' : 'Access'}</span>
+                              </Button>
+                            )}
                             {canEditKilai(kilai.id) && (
                               <Button 
                                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleOpenEdit(kilai); }} 
@@ -1394,6 +1471,17 @@ export default function KilaisPage() {
         person={callConfirmation} 
         onOpenChange={(open) => !open && setCallConfirmation(null)} 
       />
+
+      {isSuperAdmin && secretaryAccessKilai && (
+        <KilaiSecretaryAccessDialog
+          isOpen={Boolean(secretaryAccessKilai)}
+          onOpenChange={(open) => {
+            if (!open) setSecretaryAccessKilai(null);
+          }}
+          kilai={secretaryAccessKilai}
+          locale={locale}
+        />
+      )}
     </div>
   );
 }
