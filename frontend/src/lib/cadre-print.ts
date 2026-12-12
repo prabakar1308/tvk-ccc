@@ -1,5 +1,6 @@
 import { formatDesignation } from '@/components/cadre-card';
 import { translatePersonNameToTamil, isSecretaryRole } from '@/lib/name-translations';
+import { getPartyDistrictName, getAssemblyConstituencyLabel, getConstituencyCode } from '@/lib/region-config';
 
 export interface PrintCadreRosterOptions {
   cadres: any[];
@@ -9,6 +10,7 @@ export interface PrintCadreRosterOptions {
   docTitle?: string;
   districtName?: string;
   unionName?: string;
+  unionSecretaryName?: string;
   unitName?: string;
   unitType?: string;
   divisionName?: string;
@@ -16,6 +18,25 @@ export interface PrintCadreRosterOptions {
   kilaiName?: string;
   boothDetails?: string;
   maskAadhaar?: boolean;
+}
+
+/**
+ * Resolve Org Unit Secretary display name from union object (secretary cadre first, fallback to contactName).
+ */
+export function resolveUnionSecretaryName(union: any, locale: string = 'en'): string {
+  if (!union) return '';
+  const secretary = union.secretary;
+  const rawName = secretary?.name || union.contactName || '';
+  if (!rawName) return '';
+  if (locale === 'ta') {
+    return (
+      secretary?.nameTa ||
+      secretary?.tamilName ||
+      union?.translations?.ta?.contactName ||
+      translatePersonNameToTamil(rawName)
+    );
+  }
+  return secretary?.nameEn || secretary?.englishName || rawName;
 }
 
 /**
@@ -44,6 +65,59 @@ export function formatPhone(raw?: string): string {
   return raw;
 }
 
+function normalizeUnitTypeKey(unitType?: string): 'UNION' | 'TOWN' | 'TOWN_PANCHAYAT' | 'AREA' | '' {
+  const raw = (unitType || '').trim();
+  if (!raw) return '';
+  const upper = raw.toUpperCase().replace(/[\s-]+/g, '_');
+  if (upper === 'TOWN_PANCHAYAT' || raw === 'பேரூராட்சி') return 'TOWN_PANCHAYAT';
+  if (upper === 'TOWN' || raw === 'நகரம்') return 'TOWN';
+  if (upper === 'AREA' || raw === 'பகுதி') return 'AREA';
+  if (upper === 'UNION' || raw === 'ஒன்றியம்') return 'UNION';
+  return '';
+}
+
+function resolveUnitTypeLabels(unitType?: string, isTamil: boolean = false): {
+  unitLabel: string;
+  secretaryLabel: string;
+} {
+  const key = normalizeUnitTypeKey(unitType);
+  if (key === 'TOWN_PANCHAYAT') {
+    return {
+      unitLabel: isTamil ? 'பேரூராட்சி' : 'Town Panchayat',
+      secretaryLabel: isTamil ? 'பேரூராட்சி செயலாளர்' : 'Town Panchayat Secretary',
+    };
+  }
+  if (key === 'TOWN') {
+    return {
+      unitLabel: isTamil ? 'நகரம்' : 'Town',
+      secretaryLabel: isTamil ? 'நகர செயலாளர்' : 'Town Secretary',
+    };
+  }
+  if (key === 'AREA') {
+    return {
+      unitLabel: isTamil ? 'பகுதி' : 'Area',
+      secretaryLabel: isTamil ? 'பகுதி செயலாளர்' : 'Area Secretary',
+    };
+  }
+  if (key === 'UNION') {
+    return {
+      unitLabel: isTamil ? 'ஒன்றியம்' : 'Union',
+      secretaryLabel: isTamil ? 'ஒன்றிய செயலாளர்' : 'Union Secretary',
+    };
+  }
+  if (unitType && unitType.trim()) {
+    const clean = unitType.trim();
+    return {
+      unitLabel: clean,
+      secretaryLabel: isTamil ? `${clean} செயலாளர்` : `${clean} Secretary`,
+    };
+  }
+  return {
+    unitLabel: isTamil ? 'அமைப்பு அலகு' : 'Org Unit',
+    secretaryLabel: isTamil ? 'அமைப்பு அலகு செயலாளர்' : 'Org Unit Secretary',
+  };
+}
+
 /**
  * Trigger official TVK branded PDF print preview in browser via hidden iframe
  */
@@ -56,6 +130,7 @@ export function printCadreRosterPdf(options: PrintCadreRosterOptions) {
     docTitle,
     districtName = '',
     unionName = '',
+    unionSecretaryName = '',
     unitName = '',
     unitType = '',
     divisionName = '',
@@ -84,8 +159,10 @@ export function printCadreRosterPdf(options: PrintCadreRosterOptions) {
   });
 
   // Effective district name
-  const effectiveDistrict = districtName || (isTamil ? 'கடலூர் கிழக்கு' : 'Cuddalore East');
-  const districtLabel = isTamil ? `${effectiveDistrict} மாவட்டம்` : `${effectiveDistrict} District`;
+  const effectiveDistrict = (districtName || getPartyDistrictName(locale)).trim();
+  const districtLabel = isTamil
+    ? (effectiveDistrict.endsWith('மாவட்டம்') ? effectiveDistrict : `${effectiveDistrict} மாவட்டம்`)
+    : (/\bdistrict$/i.test(effectiveDistrict) ? effectiveDistrict : `${effectiveDistrict} District`);
 
   // Resolved Document Title
   let fullDocTitle = '';
@@ -102,21 +179,19 @@ export function printCadreRosterPdf(options: PrintCadreRosterOptions) {
   }
 
   // Resolved Org Unit & Union Name
-  const effectiveUnionName = unionName || unitName || (isTamil ? 'ஒன்றியம்' : 'Union');
-  const formattedOrgUnit = unitType ? `${effectiveUnionName} [ ${unitType} ]` : effectiveUnionName;
+  const { unitLabel, secretaryLabel } = resolveUnitTypeLabels(unitType, isTamil);
+  const effectiveUnionName = unionName || unitName || unitLabel;
+  const formattedOrgUnit = effectiveUnionName;
 
   const partyNameTa = 'தமிழக வெற்றிக் கழகம்';
   const partyNameEn = 'TAMIZHAGA VETRI KAZHAGAM';
 
-  // Subtitle in Header Box
-  let subtitleText = '';
-  if (isDistrict) {
-    subtitleText = isTamil
-      ? `${districtLabel} • குறிஞ்சிப்பாடி சட்டமன்ற தொகுதி • ${formattedDate}`
-      : `${districtLabel} • Kurinjipadi Assembly Constituency • ${formattedDate}`;
-  } else {
-    subtitleText = `${divisionName || districtLabel} ${kilaiName ? `• ${kilaiName}` : ''} • ${formattedDate}`;
-  }
+  // Subtitle in Header Box (Constituency name with code and date alone)
+  const constituencyCode = getConstituencyCode();
+  const constituencyWithCode = constituencyCode
+    ? `${getAssemblyConstituencyLabel(locale)} (${constituencyCode})`
+    : getAssemblyConstituencyLabel(locale);
+  const subtitleText = `${constituencyWithCode} • ${formattedDate}`;
 
   // Ensure Secretary appears first if available in District level
   let listToPrint = [...cadres];
@@ -146,22 +221,25 @@ export function printCadreRosterPdf(options: PrintCadreRosterOptions) {
     `;
   } else {
     // Union or Kilai
+    const showOrgUnitSecretary = isKilai && Boolean(unionSecretaryName || kilaiName);
     metadataHtml = `
       <div class="meta-item">
-        <strong>${isTamil ? 'அமைப்பு அலகு:' : 'Org Unit:'}</strong>
+        <strong>${unitLabel}:</strong>
         <span>${formattedOrgUnit}</span>
       </div>
+      ${showOrgUnitSecretary ? `
+      <div class="meta-item">
+        <strong>${secretaryLabel}:</strong>
+        <span>${unionSecretaryName || '-'}</span>
+      </div>
+      ` : ''}
       <div class="meta-item">
         <strong>${isTamil ? 'ஊராட்சி:' : 'Panchayat:'}</strong>
         <span>${panchayatName || '-'}</span>
       </div>
-      ${isKilai ? `
-      <div class="meta-item">
-        <strong>${isTamil ? 'கிளை:' : 'Kilai:'}</strong>
-        <span>${kilaiName}</span>
-      </div>
+      ${isKilai ? (showOrgUnitSecretary ? `
       <div class="meta-item col-span-2">
-        <strong>${isTamil ? 'சாவடி விவரம்:' : 'Booth Details:'}</strong>
+        <strong>${isTamil ? 'வாக்குச்சாவடி விவரம்:' : 'Booth Details:'}</strong>
         <span>${boothDetails || '-'}</span>
       </div>
       <div class="meta-item">
@@ -169,6 +247,15 @@ export function printCadreRosterPdf(options: PrintCadreRosterOptions) {
         <span>${listToPrint.length}</span>
       </div>
       ` : `
+      <div class="meta-item">
+        <strong>${isTamil ? 'மொத்த நிர்வாகிகள்:' : 'Total Administrators:'}</strong>
+        <span>${listToPrint.length}</span>
+      </div>
+      <div class="meta-item col-span-3">
+        <strong>${isTamil ? 'வாக்குச்சாவடி விவரம்:' : 'Booth Details:'}</strong>
+        <span>${boothDetails || '-'}</span>
+      </div>
+      `) : `
       <div class="meta-item">
         <strong>${isTamil ? 'மொத்த நிர்வாகிகள்:' : 'Total Administrators:'}</strong>
         <span>${listToPrint.length}</span>
@@ -287,10 +374,10 @@ export function printCadreRosterPdf(options: PrintCadreRosterOptions) {
           color: #1F2937;
         }
         .doc-badge p {
-          margin: 2px 0 0 0;
-          font-size: 9.5px;
-          color: #6B7280;
-          font-weight: 600;
+          margin: 3px 0 0 0;
+          font-size: 11.5px;
+          color: #4B5563;
+          font-weight: 700;
         }
         .meta-grid {
           display: grid;
@@ -326,6 +413,39 @@ export function printCadreRosterPdf(options: PrintCadreRosterOptions) {
         }
         .meta-item.col-span-2 {
           grid-column: span 2;
+        }
+        .meta-item.col-span-3 {
+          grid-column: 1 / -1;
+        }
+        .kilai-highlight-box {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          text-align: center;
+          gap: 10px;
+          background: linear-gradient(90deg, #FEF2F2 0%, #FFFBEB 50%, #FEF2F2 100%);
+          border: 1.5px solid #FCA5A5;
+          border-radius: 6px;
+          padding: 8px 14px;
+          margin-bottom: 10px;
+        }
+        .kilai-highlight-label {
+          display: inline-block;
+          background: #8F0A1B;
+          color: #FFFFFF;
+          font-size: 10px;
+          font-weight: 800;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          padding: 2px 8px;
+          border-radius: 4px;
+          flex-shrink: 0;
+        }
+        .kilai-highlight-name {
+          font-size: 14px;
+          font-weight: 900;
+          color: #111827;
+          letter-spacing: 0.2px;
         }
         table {
           width: 100%;
@@ -390,10 +510,18 @@ export function printCadreRosterPdf(options: PrintCadreRosterOptions) {
           <p>${subtitleText}</p>
         </div>
       </div>
-
+      
       <div class="meta-grid">
         ${metadataHtml}
       </div>
+
+      ${kilaiName ? `
+      <div class="kilai-highlight-box">
+        <span class="kilai-highlight-label">${isTamil ? 'கிளை' : 'Kilai'}</span>
+        <span class="kilai-highlight-name">${kilaiName}</span>
+      </div>
+      ` : ''}
+
 
       <table>
         <thead>

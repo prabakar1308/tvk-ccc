@@ -51,6 +51,7 @@ export interface CadreRosterTableProps {
   cadres: any[];
   title?: string;
   unionName?: string;
+  unionSecretaryName?: string;
   unitName?: string;
   unitType?: string;
   divisionName?: string;
@@ -75,6 +76,7 @@ export function CadreRosterTable({
   cadres = [],
   title,
   unionName = '',
+  unionSecretaryName = '',
   unitName = '',
   unitType = '',
   districtName = '',
@@ -341,6 +343,7 @@ export function CadreRosterTable({
       level: isUnion ? 'UNION' : 'KILAI',
       districtName,
       unionName,
+      unionSecretaryName,
       unitName,
       unitType,
       divisionName,

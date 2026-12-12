@@ -1,6 +1,8 @@
 'use client';
 
 import React from 'react';
+import { useLocale } from 'next-intl';
+import { getConstituencyWithCode, getPartyDistrictLabel } from '@/lib/region-config';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { 
@@ -9,6 +11,7 @@ import {
 } from 'lucide-react';
 
 export function GeneralTab() {
+  const locale = useLocale();
   return (
     <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -34,8 +37,8 @@ export function GeneralTab() {
               </div>
               <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800">
                 <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground block">Assembly Constituency</span>
-                <span className="text-base font-extrabold text-zinc-900 dark:text-zinc-100 mt-0.5 block">Kurinjipadi (AC-159)</span>
-                <span className="text-xs text-muted-foreground font-medium">Cuddalore East District</span>
+                <span className="text-base font-extrabold text-zinc-900 dark:text-zinc-100 mt-0.5 block">{getConstituencyWithCode(locale)}</span>
+                <span className="text-xs text-muted-foreground font-medium">{getPartyDistrictLabel(locale)}</span>
               </div>
               <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800">
                 <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground block">System Version</span>

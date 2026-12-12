@@ -185,9 +185,21 @@ export class ReportsService {
     const scope = this.resolveScope(filter, user);
 
     // 1. Determine Hierarchy Level & Metadata
+    const defaultDistrictEn = (process.env.DISTRICT_NAME || 'Kurinjipadi').trim();
+    const defaultDistrictTa = (
+      process.env.DISTRICT_NAME_TA || translateOrgUnitNameToTamil(defaultDistrictEn)
+    ).trim();
+    const defaultDistrictLabelEn = /\bdistrict$/i.test(defaultDistrictEn)
+      ? defaultDistrictEn
+      : `${defaultDistrictEn} District`;
+    const defaultDistrictLabelTa = defaultDistrictTa.endsWith('மாவட்டம்')
+      ? defaultDistrictTa
+      : `${defaultDistrictTa} மாவட்டம்`;
+    const constituencyCode = (process.env.CONSTITUENCY_CODE || 'AC-159').trim();
+
     let level: 'district' | 'block' | 'union' | 'panchayat' | 'village' = 'district';
-    let scopeTitle = 'Kurinjipadi District';
-    let scopeTitleTa = 'குறிஞ்சிப்பாடி மாவட்டம்';
+    let scopeTitle = defaultDistrictLabelEn;
+    let scopeTitleTa = defaultDistrictLabelTa;
     let currentPanchayat: any = null;
     let currentVillage: any = null;
     let currentUnion: any = null;
@@ -373,12 +385,12 @@ export class ReportsService {
 
     if (level === 'district') {
       kpis.push(
-        { id: 'unions', label: 'Total Unions', labelTa: 'மொத்த ஒன்றியங்கள்', value: totalUnionsCount, deltaText: 'Kurinjipadi District', icon: 'Building2', color: 'text-primary' },
+        { id: 'unions', label: 'Total Unions', labelTa: 'மொத்த ஒன்றியங்கள்', value: totalUnionsCount, deltaText: scopeTitle, icon: 'Building2', color: 'text-primary' },
         { id: 'panchayats', label: 'Total Panchayats', labelTa: 'மொத்த ஊராட்சிகள்', value: totalPanchayatsCount, deltaText: 'District Panchayats', icon: 'Landmark', color: 'text-teal-600' },
         { id: 'villages', label: 'Total Villages', labelTa: 'மொத்த கிராமங்கள்', value: totalVillagesCount, deltaText: 'District Villages', icon: 'MapPin', color: 'text-violet-600' },
         { id: 'kilais', label: 'Total Kilai', labelTa: 'மொத்த கிளைகள்', value: effectiveTotalKilais, deltaText: 'District Kilais', icon: 'GitBranch', color: 'text-blue-600' },
         { id: 'administrators', label: 'Total Administrators', labelTa: 'நிர்வாகிகள்', value: effectiveTotalCadres, deltaText: 'District Cadres', icon: 'Users', color: 'text-amber-600' },
-        { id: 'booths', label: 'Total Booths', labelTa: 'வாக்குச்சாவடிகள்', value: effectiveTotalBooths, deltaText: 'AC-159 Booths', icon: 'MapPin', color: 'text-purple-600' },
+        { id: 'booths', label: 'Total Booths', labelTa: 'வாக்குச்சாவடிகள்', value: effectiveTotalBooths, deltaText: `${constituencyCode} Booths`, icon: 'MapPin', color: 'text-purple-600' },
         { id: 'wings', label: 'Active Wings', labelTa: 'செயல்பாட்டு அணிகள்', value: cadreWingsGrouped.length || wingsList.length || 8, deltaText: `${cadreWingsGrouped.length || wingsList.length || 8} wings active`, icon: 'Layers', color: 'text-emerald-600' },
         { id: 'voters', label: 'Total Voters', labelTa: 'மொத்த வாக்காளர்கள்', value: effectiveTotalVoters, deltaText: 'District voters', icon: 'Users', color: 'text-teal-600', breakdown: voterBreakdown },
       );

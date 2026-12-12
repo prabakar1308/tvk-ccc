@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { ScopedKpiItem } from '@/services/api/reports';
+import { getDistrictLabel, getConstituencyCode } from '@/lib/region-config';
 
 interface KpiMetricsRowProps {
   kpis?: ScopedKpiItem[];
@@ -92,12 +93,12 @@ export function KpiMetricsRow({
     kpis && kpis.length > 0
       ? kpis
       : [
-          { id: 'unions', label: 'Total Unions', labelTa: 'மொத்த ஒன்றியங்கள்', value: 10, deltaText: 'Kurinjipadi District', icon: 'Building2', color: 'text-primary' },
+          { id: 'unions', label: 'Total Unions', labelTa: 'மொத்த ஒன்றியங்கள்', value: 10, deltaText: getDistrictLabel('en'), icon: 'Building2', color: 'text-primary' },
           { id: 'panchayats', label: 'Total Panchayats', labelTa: 'மொத்த ஊராட்சிகள்', value: 104, deltaText: 'District Panchayats', icon: 'Landmark', color: 'text-teal-600' },
           { id: 'villages', label: 'Total Villages', labelTa: 'மொத்த கிராமங்கள்', value: 377, deltaText: 'District Villages', icon: 'MapPin', color: 'text-violet-600' },
           { id: 'kilais', label: 'Total Kilai', labelTa: 'மொத்த கிளைகள்', value: 13, deltaText: 'District Kilais', icon: 'GitBranch', color: 'text-blue-600' },
           { id: 'administrators', label: 'Total Administrators', labelTa: 'நிர்வாகிகள்', value: 211, deltaText: 'District Cadres', icon: 'Users', color: 'text-amber-600' },
-          { id: 'booths', label: 'Total Booths', labelTa: 'வாக்குச்சாவடிகள்', value: 278, deltaText: 'AC-159 Booths', icon: 'MapPin', color: 'text-purple-600' },
+          { id: 'booths', label: 'Total Booths', labelTa: 'வாக்குச்சாவடிகள்', value: 278, deltaText: `${getConstituencyCode()} Booths`, icon: 'MapPin', color: 'text-purple-600' },
           { id: 'wings', label: 'Active Wings', labelTa: 'செயல்பாட்டு அணிகள்', value: 8, deltaText: '8 wings active', icon: 'Layers', color: 'text-emerald-600' },
           {
             id: 'voters',

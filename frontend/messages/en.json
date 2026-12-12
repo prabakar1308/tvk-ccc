@@ -19,7 +19,7 @@
     "wings": "Wings"
   },
   "Header": {
-    "constituencyName": "Kurunjipadi Constituency",
+    "constituencyName": "{constituency} Constituency",
     "myAccount": "My Account",
     "changePassword": "Change Password",
     "language": "Language",
@@ -35,7 +35,7 @@
   },
   "Footer": {
     "partyName": "Tamizhaga Vetri Kazhagam",
-    "regionDetails": "Kurinjipadi Assembly Constituency | Cuddalore East District"
+    "regionDetails": "{constituency} Assembly Constituency | {partyDistrict}"
   },
   "Dashboard": {
     "totalUnions": "Total Org Units",
@@ -59,7 +59,7 @@
     "analytics": "Live Analytics",
     "welcomeUser": "Welcome, {name}",
     "welcomeCadre": "Welcome, TVK Cadre",
-    "constituencySubtitle": "Kurinjipadi Assembly Constituency • Cuddalore East District",
+    "constituencySubtitle": "{constituency} Assembly Constituency • {partyDistrict}",
     "constituencyOverview": "Constituency Overview",
     "constituencyUnits": "Constituency Units",
     "unionsTownsActive": "Unions, towns & areas active",
@@ -77,10 +77,10 @@
     "electoralBoothsAllocated": "Electoral booths allocated",
     "boothsCount": "{count} Booths",
     "coverage": "Coverage",
-    "districtSubtitle": "Kurinjipadi Constituency Executive Leadership & Core Committee",
+    "districtSubtitle": "{constituency} Constituency Executive Leadership & Core Committee",
     "viewAllCadres": "View All Cadres",
     "districtHead": "District Co-ordinator",
-    "cuddaloreEastDistrict": "Cuddalore East District",
+    "cuddaloreEastDistrict": "{partyDistrict}",
     "noPhoneRecorded": "No phone recorded",
     "noContactNumber": "No contact number",
     "noOtherDistrictCadres": "No other district administrators registered",
@@ -486,7 +486,7 @@
     "brandEyebrow": "TVK CONNECT",
     "heroTitle": "Our Journey",
     "heroSubtitle": "Our District's History & Milestones",
-    "districtBadge": "Cuddalore District",
+    "districtBadge": "{district}",
     "exploreTitle": "Explore Our Journey",
     "exploreSubtitle": "Year by Year",
     "eventsCount": "{count} Events",

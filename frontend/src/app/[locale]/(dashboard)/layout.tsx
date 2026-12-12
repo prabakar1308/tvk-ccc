@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { getConstituencyName, getPartyDistrictLabel } from '@/lib/region-config';
 import { Link, usePathname } from '@/i18n/routing';
 import { Button } from '@/components/ui/button';
 import { useUser } from '@/contexts/user-context';
@@ -29,6 +30,7 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const locale = useLocale();
   const t = useTranslations('Index');
   const tSidebar = useTranslations('Sidebar');
   const tHeader = useTranslations('Header');
@@ -236,7 +238,7 @@ export default function DashboardLayout({
                 TVK Connect
               </span>
               <h1 className="text-base sm:text-lg md:text-xl font-black text-white tracking-tight drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)] truncate mt-0.5">
-                {tHeader('constituencyName')}
+                {tHeader('constituencyName', { constituency: getConstituencyName(locale) })}
               </h1>
             </div>
           </div>
@@ -357,7 +359,10 @@ export default function DashboardLayout({
             <span className="font-medium text-center md:text-left">{tFooter('partyName')}</span>
           </div>
           <div className="text-white/90 text-center md:text-right text-[12px] md:text-[14px]">
-             {tFooter('regionDetails')}
+             {tFooter('regionDetails', {
+               constituency: getConstituencyName(locale),
+               partyDistrict: getPartyDistrictLabel(locale),
+             })}
           </div>
         </footer>
       </div>

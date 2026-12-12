@@ -19,7 +19,7 @@
     "wings": "அணிகள்"
   },
   "Header": {
-    "constituencyName": "குறிஞ்சிப்பாடி தொகுதி",
+    "constituencyName": "{constituency} தொகுதி",
     "myAccount": "எனது கணக்கு",
     "changePassword": "கடவுச்சொல்லை மாற்றவும்",
     "language": "மொழி",
@@ -35,7 +35,7 @@
   },
   "Footer": {
     "partyName": "தமிழக வெற்றி கழகம்",
-    "regionDetails": "குறிஞ்சிப்பாடி சட்டமன்ற தொகுதி | கடலூர் கிழக்கு மாவட்டம்"
+    "regionDetails": "{constituency} சட்டமன்ற தொகுதி | {partyDistrict}"
   },
   "Dashboard": {
     "totalUnions": "மொத்த அமைப்பு அலகுகள்",
@@ -59,7 +59,7 @@
     "analytics": "நேரடி பகுப்பாய்வு",
     "welcomeUser": "வணக்கம், {name}",
     "welcomeCadre": "வணக்கம், தவெக நிர்வாகி",
-    "constituencySubtitle": "குறிஞ்சிப்பாடி சட்டமன்ற தொகுதி • கடலூர் கிழக்கு மாவட்டம்",
+    "constituencySubtitle": "{constituency} சட்டமன்ற தொகுதி • {partyDistrict}",
     "constituencyOverview": "தொகுதியின் கண்ணோட்டம்",
     "constituencyUnits": "தொகுதி அலகுகள்",
     "unionsTownsActive": "ஒன்றியங்கள், பேரூராட்சிகள் & பகுதிகள் செயலில் உள்ளன",
@@ -77,10 +77,10 @@
     "electoralBoothsAllocated": "ஒதுக்கப்பட்ட தேர்தல் பூத்கள்",
     "boothsCount": "{count} பூத்கள்",
     "coverage": "பரப்பளவு",
-    "districtSubtitle": "குறிஞ்சிப்பாடி தொகுதி ஒருங்கிணைப்பாளர் & நிர்வாகிகள்",
+    "districtSubtitle": "{constituency} தொகுதி ஒருங்கிணைப்பாளர் & நிர்வாகிகள்",
     "viewAllCadres": "அனைத்து நிர்வாகிகளையும் காண்க",
     "districtHead": "மாவட்ட ஒருங்கிணைப்பாளர்",
-    "cuddaloreEastDistrict": "கடலூர் கிழக்கு மாவட்டம்",
+    "cuddaloreEastDistrict": "{partyDistrict}",
     "noPhoneRecorded": "தொலைபேசி எண் பதிவு செய்யப்படவில்லை",
     "noContactNumber": "தொடர்பு எண் இல்லை",
     "noOtherDistrictCadres": "பிற மாவட்ட நிர்வாகிகள் பதிவு செய்யப்படவில்லை",
@@ -486,7 +486,7 @@
     "brandEyebrow": "TVK CONNECT",
     "heroTitle": "நமது பயணம்",
     "heroSubtitle": "நம் மாவட்டத்தின் வரலாறு & மைல்கற்கள்",
-    "districtBadge": "கடலூர் மாவட்டம்",
+    "districtBadge": "{district}",
     "exploreTitle": "நமது பயணத்தை காண்க",
     "exploreSubtitle": "ஆண்டு வாரியாக",
     "eventsCount": "{count} நிகழ்வுகள்",

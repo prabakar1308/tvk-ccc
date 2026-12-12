@@ -425,30 +425,58 @@ export class KilaisService {
       throw new NotFoundException(`Kilai with ID or name "${id}" not found`);
     }
 
-    const kilaiCadres = await this.prisma.cadre.findMany({
-      where: {
-        homeKilaiId: kilai.id,
-        level: 'KILAI',
-      },
-      include: {
-        officeBearerRoles: true,
-        user: {
-          select: {
-            id: true,
-            userId: true,
-            role: {
-              select: {
-                id: true,
-                name: true,
-                description: true,
-                scopeLevel: true,
+    const [kilaiCadres, unionCadres] = await Promise.all([
+      this.prisma.cadre.findMany({
+        where: {
+          homeKilaiId: kilai.id,
+          level: 'KILAI',
+        },
+        include: {
+          officeBearerRoles: true,
+          user: {
+            select: {
+              id: true,
+              userId: true,
+              role: {
+                select: {
+                  id: true,
+                  name: true,
+                  description: true,
+                  scopeLevel: true,
+                },
               },
             },
           },
         },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+        orderBy: { createdAt: 'desc' },
+      }),
+      kilai.unionId
+        ? this.prisma.cadre.findMany({
+            where: {
+              unionId: kilai.unionId,
+              level: 'UNION',
+            },
+            include: { officeBearerRoles: true },
+            orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const isUnionSecretary = (cadre: any) => {
+      const rawRole = cadre?.officeBearerRoles?.[0]?.role || cadre?.role || '';
+      const norm = String(rawRole).toUpperCase().replace(/[_\s-]+/g, ' ').trim();
+      if (
+        norm.includes('JOINT SECRETARY') ||
+        norm.includes('DEPUTY SECRETARY') ||
+        String(rawRole).includes('இணை') ||
+        String(rawRole).includes('துணை')
+      ) {
+        return false;
+      }
+      return norm.includes('SECRETARY') || String(rawRole).includes('செயலாளர்');
+    };
+
+    const unionSecretary = unionCadres.find(isUnionSecretary) || null;
 
     const LEVEL_WEIGHTS: Record<string, number> = {
       DISTRICT: 1,
@@ -528,6 +556,12 @@ export class KilaisService {
 
     return {
       ...kilai,
+      union: kilai.union
+        ? {
+            ...kilai.union,
+            secretary: unionSecretary,
+          }
+        : kilai.union,
       kilaiCadres,
     };
   }

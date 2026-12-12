@@ -14,6 +14,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { getDistrictLabel } from '@/lib/region-config';
 
 interface ReportsHeaderProps {
   districts: Array<{ id: string; name: string; nameTa?: string }>;
@@ -39,7 +40,7 @@ export function ReportsHeader({
   const selectedDistrict = districts.find(d => d.id === selectedDistrictId) || districts[0];
   const districtDisplayName = selectedDistrict
     ? (locale === 'ta' && selectedDistrict.nameTa ? selectedDistrict.nameTa : selectedDistrict.name)
-    : (locale === 'ta' ? 'கடலூர் மாவட்டம்' : 'Cuddalore District');
+    : getDistrictLabel(locale);
 
   const presetRanges = [
     { label: 'Oct 01, 2026 - Oct 31, 2026', startDate: '2026-10-01', endDate: '2026-10-31' },

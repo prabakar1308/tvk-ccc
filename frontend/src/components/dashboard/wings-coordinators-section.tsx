@@ -24,6 +24,7 @@ import { UserAvatar } from '@/components/ui/user-avatar';
 import { useWings } from '@/hooks/use-wings';
 import { useDistricts } from '@/hooks/use-districts';
 import { translatePersonNameToTamil, isCoordinatorRole } from '@/lib/name-translations';
+import { getPartyDistrictLabel } from '@/lib/region-config';
 
 const iconMap: Record<string, any> = {
   Monitor, Scale, Radio, Mic, GraduationCap, Users, TreePine, 
@@ -468,7 +469,7 @@ function WingCoordinatorCard({
                     : coordinator.name}
                 </h4>
                 <p className="text-[11px] font-medium text-muted-foreground mt-0.5">
-                  {coordinator.district?.name || t('cuddaloreEastDistrict', { fallback: 'District Head' })}
+                  {coordinator.district?.name || t('cuddaloreEastDistrict', { partyDistrict: getPartyDistrictLabel(locale), fallback: 'District Head' })}
                 </p>
                 
                 {coordinator.memberId && (

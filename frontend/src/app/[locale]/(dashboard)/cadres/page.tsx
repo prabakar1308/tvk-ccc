@@ -51,7 +51,8 @@ import {
   isCadreDragDropAllowed,
 } from '@/lib/name-translations';
 import { useUser } from '@/contexts/user-context';
-import { printCadreRosterPdf } from '@/lib/cadre-print';
+import { printCadreRosterPdf, resolveUnionSecretaryName } from '@/lib/cadre-print';
+import { getPartyDistrictName } from '@/lib/region-config';
 import { useCadres, useDeleteCadre, useReorderCadrePositions, useSwapCadres } from '@/hooks/use-cadres';
 import { useUnions } from '@/hooks/use-unions';
 import { useKilais } from '@/hooks/use-kilais';
@@ -595,15 +596,21 @@ function matchesRoleFilter(rawRole: string | undefined | null, filterId: string)
     const isUnionTier = levelFilter === 'UNION' || filterLevel === 'UNION';
     const isKilaiTier = levelFilter === 'KILAI' || filterLevel === 'KILAI';
 
-    const selectedUnionObj = filterUnionId ? unions.find((u: any) => String(u.id || u._id) === filterUnionId) : undefined;
     const selectedKilaiObj = filterKilaiId ? kilais.find((k: any) => String(k.id || k._id) === filterKilaiId) : undefined;
+    const selectedUnionObj = filterUnionId
+      ? unions.find((u: any) => String(u.id || u._id) === filterUnionId)
+      : selectedKilaiObj
+        ? unions.find((u: any) => String(u.id || u._id) === String(selectedKilaiObj.unionId || (selectedKilaiObj as any).union?.id))
+        : undefined;
 
     printCadreRosterPdf({
       cadres: filteredCadres,
       locale,
       level: isDistrictTier ? 'DISTRICT' : isUnionTier ? 'UNION' : isKilaiTier ? 'KILAI' : 'ALL',
-      districtName: locale === 'ta' ? 'கடலூர் கிழக்கு' : 'Cuddalore East',
+      districtName: getPartyDistrictName(locale),
       unionName: selectedUnionObj?.name,
+      unitType: selectedUnionObj?.unitType,
+      unionSecretaryName: resolveUnionSecretaryName(selectedUnionObj, locale),
       kilaiName: selectedKilaiObj?.name,
       panchayatName: selectedKilaiObj?.panchayat,
     });

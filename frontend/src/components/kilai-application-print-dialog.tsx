@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { useLocale } from 'next-intl';
+import { getPartyDistrictName } from '@/lib/region-config';
 import { Printer, FileText, ChevronDown, ChevronUp, Image as ImageIcon } from 'lucide-react';
 import {
   Dialog,
@@ -187,7 +188,7 @@ export function KilaiApplicationPrintDialog({
                 <Input
                   value={singleRow.districtTa}
                   onChange={(e) => updateRow(singleRow.id, { districtTa: e.target.value })}
-                  placeholder="எ.கா. கடலூர் கிழக்கு"
+                  placeholder={`எ.கா. ${getPartyDistrictName('ta')}`}
                 />
               </div>
 

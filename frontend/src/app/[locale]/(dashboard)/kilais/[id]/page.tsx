@@ -19,6 +19,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { CallConfirmationDialog } from '@/components/shared/call-confirmation-dialog';
 import { CadreCard } from '@/components/cadre-card';
 import { CadreRosterTable } from '@/components/cadres/cadre-roster-table';
+import { resolveUnionSecretaryName } from '@/lib/cadre-print';
+import { getPartyDistrictName, getConstituencyName } from '@/lib/region-config';
 import { useDeleteCadre } from '@/hooks/use-cadres';
 import {
   Dialog,
@@ -325,9 +327,10 @@ export default function KilaiDetailsPage() {
         title={locale === 'ta' ? 'கிளை நிர்வாகிகள்' : 'Kilai Administrators'}
         unionName={getOrgUnitName(kilaiData.union, locale) || kilaiData.union?.name || (locale === 'ta' ? 'ஒன்றியம்' : 'Union')}
         unitName={getOrgUnitName(kilaiData.union, locale) || kilaiData.union?.name || (locale === 'ta' ? 'ஒன்றியம்' : 'Union')}
+        unionSecretaryName={resolveUnionSecretaryName(kilaiData.union, locale)}
         unitType={getUnitTypeLabel(kilaiData.union?.unitType, locale) || (locale === 'ta' ? 'ஒன்றியம்' : 'Union')}
-        districtName={kilaiData.union?.district?.name || kilaiData.district?.name || 'Kurinjipadi'}
-        divisionName={kilaiData.union?.division?.name || kilaiData?.division?.name || 'Kurinjipadi'}
+        districtName={kilaiData.union?.district?.name || kilaiData.district?.name || getPartyDistrictName(locale)}
+        divisionName={kilaiData.union?.division?.name || kilaiData?.division?.name || getConstituencyName(locale)}
         panchayatName={
           kilaiData.panchayatRel
             ? (locale === 'ta' && kilaiData.panchayatRel.nameTa ? kilaiData.panchayatRel.nameTa : kilaiData.panchayatRel.name)

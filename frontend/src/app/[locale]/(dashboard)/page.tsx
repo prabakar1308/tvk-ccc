@@ -29,6 +29,11 @@ import { translatePersonNameToTamil, translateRoleToTamil, isSecretaryRole } fro
 import { WingsCoordinatorsSection } from '@/components/dashboard/wings-coordinators-section';
 import { printCadreRosterPdf } from '@/lib/cadre-print';
 import { formatDesignation } from '@/components/cadre-card';
+import {
+  getPartyDistrictName,
+  getPartyDistrictLabel,
+  getConstituencyName,
+} from '@/lib/region-config';
 
 export default function DashboardPage() {
   const t = useTranslations('Dashboard');
@@ -59,7 +64,7 @@ export default function DashboardPage() {
       cadres: districtCadres,
       locale,
       level: 'DISTRICT',
-      districtName: locale === 'ta' ? 'கடலூர் கிழக்கு' : 'Cuddalore East',
+      districtName: getPartyDistrictName(locale),
     });
   };
   
@@ -150,7 +155,10 @@ export default function DashboardPage() {
               : t('welcomeCadre')}
           </h2>
           <p className="text-[11px] sm:text-xs font-semibold text-white/90 mt-0.5 drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]">
-            {t('constituencySubtitle')}
+            {t('constituencySubtitle', {
+              constituency: getConstituencyName(locale),
+              partyDistrict: getPartyDistrictLabel(locale),
+            })}
           </p>
         </div>
 
@@ -383,7 +391,7 @@ export default function DashboardPage() {
               </span>
             </h2>
             <p className="text-sm font-medium text-muted-foreground mt-0.5">
-              {t('districtSubtitle')}
+              {t('districtSubtitle', { constituency: getConstituencyName(locale) })}
             </p>
           </div>
 
@@ -460,7 +468,7 @@ export default function DashboardPage() {
                     {locale === 'ta' ? translatePersonNameToTamil(secretary.name) : secretary.name}
                   </h3>
                   <p className="text-xs font-semibold text-muted-foreground">
-                    {t('cuddaloreEastDistrict')}
+                    {t('cuddaloreEastDistrict', { partyDistrict: getPartyDistrictLabel(locale) })}
                   </p>
                   {secretary.memberId && (
                     <span className="inline-block mt-1 text-[10px] font-bold text-zinc-500 bg-zinc-100 dark:bg-zinc-800 px-2.5 py-0.5 rounded-full uppercase tracking-wider font-mono">
@@ -553,7 +561,7 @@ export default function DashboardPage() {
                               {locale === 'ta' ? translatePersonNameToTamil(cadre.name) : cadre.name}
                             </h3>
                             <p className="text-xs font-semibold text-muted-foreground">
-                              {t('cuddaloreEastDistrict')}
+                              {t('cuddaloreEastDistrict', { partyDistrict: getPartyDistrictLabel(locale) })}
                             </p>
                             {cadre.memberId && (
                               <span className="inline-block mt-1 text-[10px] font-bold text-zinc-500 bg-zinc-100 dark:bg-zinc-800 px-2.5 py-0.5 rounded-full uppercase tracking-wider font-mono">

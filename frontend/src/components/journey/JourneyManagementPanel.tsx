@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import { getDistrictLabel } from '@/lib/region-config';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -470,7 +471,7 @@ export function JourneyManagementPanel({
                   <Input
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
-                    placeholder="e.g., Cuddalore District"
+                    placeholder={`e.g., ${getDistrictLabel('en')}`}
                     className="h-9.5 bg-muted/20 focus-visible:ring-[#8F0A1B]/40"
                   />
                 </div>
@@ -482,7 +483,7 @@ export function JourneyManagementPanel({
                   <Input
                     value={locationTa}
                     onChange={(e) => setLocationTa(e.target.value)}
-                    placeholder="எ.கா., கடலூர் மாவட்டம்"
+                    placeholder={`எ.கா., ${getDistrictLabel('ta')}`}
                     className="h-9.5 bg-muted/20 focus-visible:ring-[#8F0A1B]/40"
                   />
                 </div>

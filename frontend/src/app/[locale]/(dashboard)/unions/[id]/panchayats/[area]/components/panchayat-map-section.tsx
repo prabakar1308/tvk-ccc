@@ -4,6 +4,7 @@ import React from 'react';
 import { Sparkles } from 'lucide-react';
 import PanchayatMapDynamic from '@/components/maps/panchayat-map-dynamic';
 import { getOrgUnitName, getUnitTypeLabel } from '@/lib/org-unit-translations';
+import { getDistrictName } from '@/lib/region-config';
 
 interface PanchayatMapSectionProps {
   geoData: {
@@ -67,7 +68,7 @@ export function PanchayatMapSection({
         center={geoData.center}
         boundaryCoords={geoData.boundaryCoords}
         title={locale === 'ta' ? areaNameTa : areaNameEn}
-        subtitle={union ? `${getOrgUnitName(union, locale)} • ${union.district?.name || 'Cuddalore'}` : ''}
+        subtitle={union ? `${getOrgUnitName(union, locale)} • ${union.district?.name || getDistrictName(locale)}` : ''}
         englishTitle={areaNameEn}
         tamilTitle={areaNameTa}
         kilaiCount={panchayatKilais.length}

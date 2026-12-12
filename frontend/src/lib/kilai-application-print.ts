@@ -2,6 +2,11 @@ import { formatDesignation } from '@/components/cadre-card';
 import { translatePersonNameToTamil } from '@/lib/name-translations';
 import { translateOrgUnitNameToTamil } from '@/lib/org-unit-translations';
 import { translateAreaToTamil } from '@/lib/area-translations';
+import {
+  getPartyDistrictLabel,
+  getConstituencyLabel,
+  getDistrictLabel,
+} from '@/lib/region-config';
 
 export const KILAI_POSTS_TA = [
   'செயலாளர்',
@@ -119,24 +124,24 @@ function translateFormEnvLocationToTamil(value?: string | null, fallback: string
 }
 
 function getDefaultPartyDistrictTa(): string {
-  return translateFormEnvLocationToTamil(
-    process.env.NEXT_PUBLIC_FORM_PARTY_DISTRICT,
-    'Cuddalore East District'
-  );
+  if (process.env.NEXT_PUBLIC_FORM_PARTY_DISTRICT) {
+    return translateFormEnvLocationToTamil(process.env.NEXT_PUBLIC_FORM_PARTY_DISTRICT);
+  }
+  return getPartyDistrictLabel('ta');
 }
 
 function getDefaultConstituencyTa(): string {
-  return translateFormEnvLocationToTamil(
-    process.env.NEXT_PUBLIC_FORM_CONSTITUENCY,
-    'Kurinjipadi Constituency'
-  );
+  if (process.env.NEXT_PUBLIC_FORM_CONSTITUENCY) {
+    return translateFormEnvLocationToTamil(process.env.NEXT_PUBLIC_FORM_CONSTITUENCY);
+  }
+  return getConstituencyLabel('ta');
 }
 
 function getDefaultAddressDistrictTa(): string {
-  return translateFormEnvLocationToTamil(
-    process.env.NEXT_PUBLIC_FORM_DISTRICT,
-    'Cuddalore District'
-  );
+  if (process.env.NEXT_PUBLIC_FORM_DISTRICT) {
+    return translateFormEnvLocationToTamil(process.env.NEXT_PUBLIC_FORM_DISTRICT);
+  }
+  return getDistrictLabel('ta');
 }
 
 /**

@@ -22,6 +22,7 @@ import { translatePersonNameToTamil } from '@/lib/name-translations';
 import { formatDesignation } from '@/components/cadre-card';
 import { KilaiApplicationPrintDialog } from '@/components/kilai-application-print-dialog';
 import { useUser } from '@/contexts/user-context';
+import { getPartyDistrictName } from '@/lib/region-config';
 
 export interface CadreViewDialogProps {
   isOpen: boolean;
@@ -145,7 +146,7 @@ export function CadreViewDialog({
             {cadre.level === 'DISTRICT' && (
               <div className="space-y-1">
                 <Label className="text-muted-foreground text-xs uppercase tracking-wider">District</Label>
-                <div className="font-medium text-gray-900 dark:text-zinc-100">{district?.name || cadre.district?.name || 'Cuddalore East'}</div>
+                <div className="font-medium text-gray-900 dark:text-zinc-100">{district?.name || cadre.district?.name || getPartyDistrictName(locale)}</div>
               </div>
             )}
 
