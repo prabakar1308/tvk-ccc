@@ -14,11 +14,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { VoiceInput } from "@/components/ui/voice-input";
-import { Search, Eye, Building2, Plus, Edit2, Trash2, Check, ChevronsUpDown, X, Download, Upload, PhoneCall, LayoutGrid, List, MapPin, Store, Users, Layers, ShieldCheck, Sparkles, Loader2 } from "lucide-react";
+import { Search, Eye, Building2, Plus, Edit2, Trash2, Check, ChevronsUpDown, X, Download, Upload, PhoneCall, LayoutGrid, List, MapPin, Store, Users, Layers, ShieldCheck, Sparkles, Loader2, Lock } from "lucide-react";
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { cn } from "@/lib/utils";
+import { cn, isMaskedValue } from "@/lib/utils";
 import { Link } from '@/i18n/routing';
 import { useTranslations, useLocale } from 'next-intl';
 import {
@@ -1113,20 +1113,27 @@ export default function KilaisPage() {
                                   {locale === 'ta' ? translatePersonNameToTamil(kilai.secretaryName) : kilai.secretaryName}
                                 </span>
                                 {kilai.phone && (
-                                  <button 
-                                    onClick={(e) => {
-                                      e.preventDefault();
-                                      e.stopPropagation();
-                                      setCallConfirmation({ 
-                                        name: locale === 'ta' && kilai.secretaryName ? translatePersonNameToTamil(kilai.secretaryName) : (kilai.secretaryName ?? ''), 
-                                        phone: kilai.phone ?? '' 
-                                      });
-                                    }} 
-                                    className="text-xs text-primary hover:text-primary/80 cursor-pointer hover:underline text-left flex items-center gap-1.5 transition-colors w-fit focus:outline-none"
-                                  >
-                                    <PhoneCall className="h-3 w-3" />
-                                    {kilai.phone}
-                                  </button>
+                                  isMaskedValue(kilai.phone) || (kilai as any).isMasked ? (
+                                    <span className="text-xs font-mono text-zinc-500 flex items-center gap-1.5 w-fit">
+                                      <Lock className="h-3 w-3 text-zinc-400" />
+                                      {kilai.phone}
+                                    </span>
+                                  ) : (
+                                    <button 
+                                      onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        setCallConfirmation({ 
+                                          name: locale === 'ta' && kilai.secretaryName ? translatePersonNameToTamil(kilai.secretaryName) : (kilai.secretaryName ?? ''), 
+                                          phone: kilai.phone ?? '' 
+                                        });
+                                      }} 
+                                      className="text-xs text-primary hover:text-primary/80 cursor-pointer hover:underline text-left flex items-center gap-1.5 transition-colors w-fit focus:outline-none"
+                                    >
+                                      <PhoneCall className="h-3 w-3" />
+                                      {kilai.phone}
+                                    </button>
+                                  )
                                 )}
                               </div>
                             ) : (
@@ -1315,17 +1322,31 @@ export default function KilaisPage() {
                                   {secretaryName || (locale === 'ta' ? 'கிளை செயலாளர்' : 'Kilai Secretary')}
                                 </h4>
                                 {secretaryPhone ? (
-                                  <button 
-                                    onClick={(e) => {
-                                      e.preventDefault();
-                                      e.stopPropagation();
-                                      setCallConfirmation({ name: secretaryName ?? '', phone: secretaryPhone });
-                                    }} 
-                                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 hover:bg-emerald-100/90 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 border border-emerald-200/80 dark:border-emerald-800/60 px-2.5 py-1 rounded-lg transition-all active:scale-95 shadow-xs w-max group/phone"
-                                  >
-                                    <PhoneCall className="w-3 h-3 group-hover/phone:animate-bounce" />
-                                    <span>{secretaryPhone}</span>
-                                  </button>
+                                  isMaskedValue(secretaryPhone) || (kilai as any).isMasked || secretary?.isMasked ? (
+                                    <span
+                                      onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                      }}
+                                      className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/60 px-2.5 py-1 rounded-lg w-max cursor-default"
+                                      title={locale === 'ta' ? 'பாதுகாக்கப்பட்ட எண்' : 'Protected phone number'}
+                                    >
+                                      <Lock className="w-3 h-3 text-zinc-400" />
+                                      <span>{secretaryPhone}</span>
+                                    </span>
+                                  ) : (
+                                    <button 
+                                      onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        setCallConfirmation({ name: secretaryName ?? '', phone: secretaryPhone });
+                                      }} 
+                                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 hover:bg-emerald-100/90 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 border border-emerald-200/80 dark:border-emerald-800/60 px-2.5 py-1 rounded-lg transition-all active:scale-95 shadow-xs w-max group/phone"
+                                    >
+                                      <PhoneCall className="w-3 h-3 group-hover/phone:animate-bounce" />
+                                      <span>{secretaryPhone}</span>
+                                    </button>
+                                  )
                                 ) : (
                                   <span className="text-xs text-zinc-400 italic">{locale === 'ta' ? 'தொலைபேசி எண் இல்லை' : 'No phone provided'}</span>
                                 )}

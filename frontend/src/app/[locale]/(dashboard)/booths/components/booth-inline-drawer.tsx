@@ -18,12 +18,13 @@ import {
   X,
   Edit2,
   Trash2,
+  Lock,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { getOrgUnitName } from '@/lib/org-unit-translations';
 import { ElectionSelect } from '@/components/shared/election-select';
 import { translatePersonNameToTamil } from '@/lib/name-translations';
-import { cn } from '@/lib/utils';
+import { cn, isMaskedValue } from '@/lib/utils';
 
 export interface BoothInlineDrawerProps {
   booth: any;
@@ -423,20 +424,27 @@ export function BoothInlineDrawerComponent({
 
                       <div className="flex items-center gap-1 shrink-0">
                         {agent.phone && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onCallCadre({
-                                name: agentName,
-                                phone: agent.phone,
-                              });
-                            }}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[11px] font-mono font-bold hover:bg-emerald-100 transition-colors cursor-pointer"
-                          >
-                            <Phone className="w-2.5 h-2.5 text-emerald-600" />
-                            <span>{agent.phone}</span>
-                          </button>
+                          isMaskedValue(agent.phone) || agent.isMasked ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 text-[11px] font-mono font-bold">
+                              <Lock className="w-2.5 h-2.5 text-zinc-400" />
+                              <span>{agent.phone}</span>
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onCallCadre({
+                                  name: agentName,
+                                  phone: agent.phone,
+                                });
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[11px] font-mono font-bold hover:bg-emerald-100 transition-colors cursor-pointer"
+                            >
+                              <Phone className="w-2.5 h-2.5 text-emerald-600" />
+                              <span>{agent.phone}</span>
+                            </button>
+                          )
                         )}
                         {canEdit && activeDrawerElection && (
                           <div className="flex items-center gap-0.5">

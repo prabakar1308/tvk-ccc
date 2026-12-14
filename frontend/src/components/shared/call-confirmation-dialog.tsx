@@ -9,6 +9,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { isMaskedValue } from "@/lib/utils";
 
 interface CallConfirmationDialogProps {
   person: { name: string; phone: string } | null;
@@ -16,8 +17,9 @@ interface CallConfirmationDialogProps {
 }
 
 export function CallConfirmationDialog({ person, onOpenChange }: CallConfirmationDialogProps) {
+  const isOpen = Boolean(person && person.phone && !isMaskedValue(person.phone));
   return (
-    <Dialog open={!!person} onOpenChange={onOpenChange}>
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[400px]">
         <DialogHeader>
           <DialogTitle>Confirm Call</DialogTitle>

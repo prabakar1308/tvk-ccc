@@ -16,7 +16,8 @@ import {
   Building2,
   GripVertical,
   CheckCircle2,
-  FileText
+  FileText,
+  Lock
 } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { Button } from '@/components/ui/button';
@@ -37,7 +38,8 @@ import { KilaiApplicationPrintDialog } from '@/components/kilai-application-prin
 import { CadreActionsMenu } from '@/components/cadres/cadre-actions-menu';
 import { useReorderCadrePositions, useSwapCadres } from '@/hooks/use-cadres';
 import { CadreDragSwapDialog } from '@/components/cadre-drag-swap-dialog';
-import { cn } from '@/lib/utils';
+import { useUser } from '@/contexts/user-context';
+import { cn, isMaskedValue } from '@/lib/utils';
 import {
   Table,
   TableBody,
@@ -97,6 +99,17 @@ export function CadreRosterTable({
   onCall,
 }: CadreRosterTableProps) {
   const locale = useLocale();
+  const { user, isKilaiScoped } = useUser();
+  const hasUnmaskedRecords = useMemo(() => {
+    if (!isKilaiScoped) return true;
+    return cadres.some(
+      (c: any) =>
+        !c?.isMasked &&
+        c?.level === 'KILAI' &&
+        Boolean(user?.homeKilaiId) &&
+        c?.homeKilaiId === user?.homeKilaiId,
+    );
+  }, [cadres, isKilaiScoped, user?.homeKilaiId]);
   const [viewMode, setViewMode] = useState<'table' | 'cards'>(defaultView);
   const [isDesktop, setIsDesktop] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -410,17 +423,19 @@ export function CadreRosterTable({
           </div>
 
           {/* Aadhaar Masking Toggle */}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setMaskAadhaar(!maskAadhaar)}
-            className="h-9 text-xs px-2.5 rounded-xl border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 bg-zinc-50/50 dark:bg-zinc-800/50 shrink-0"
-            title={maskAadhaar ? (locale === 'ta' ? 'முழு ஆதாரை காட்டு' : 'Show full Aadhaar') : (locale === 'ta' ? 'ஆதாரை மறை' : 'Mask Aadhaar')}
-          >
-            {maskAadhaar ? <Eye className="w-3.5 h-3.5 mr-1.5" /> : <EyeOff className="w-3.5 h-3.5 mr-1.5" />}
-            <span className="hidden sm:inline">{maskAadhaar ? 'Show' : 'Mask'}</span>
-          </Button>
+          {hasUnmaskedRecords && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setMaskAadhaar(!maskAadhaar)}
+              className="h-9 text-xs px-2.5 rounded-xl border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 bg-zinc-50/50 dark:bg-zinc-800/50 shrink-0"
+              title={maskAadhaar ? (locale === 'ta' ? 'முழு ஆதாரை காட்டு' : 'Show full Aadhaar') : (locale === 'ta' ? 'ஆதாரை மறை' : 'Mask Aadhaar')}
+            >
+              {maskAadhaar ? <Eye className="w-3.5 h-3.5 mr-1.5" /> : <EyeOff className="w-3.5 h-3.5 mr-1.5" />}
+              <span className="hidden sm:inline">{maskAadhaar ? 'Show' : 'Mask'}</span>
+            </Button>
+          )}
 
           {/* PDF / Print Generator Button */}
           {allowPrintPdf && (
@@ -699,21 +714,31 @@ export function CadreRosterTable({
                     {/* Phone No Column */}
                     <TableCell className="py-3.5">
                       {cadre.phone ? (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (onCall) {
-                              onCall({ name: cadre.name, phone: cadre.phone }, e);
-                            } else {
-                              window.location.href = `tel:${cadre.phone}`;
-                            }
-                          }}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 border border-emerald-200/80 dark:border-emerald-800/60 shadow-2xs transition-all active:scale-95 group/btn"
-                        >
-                          <Phone className="w-3 h-3 group-hover/btn:animate-bounce" />
-                          <span className="font-mono">{formatPhone(cadre.phone)}</span>
-                        </button>
+                        isMaskedValue(cadre.phone) || cadre.isMasked ? (
+                          <span
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/60"
+                            title={locale === 'ta' ? 'பாதுகாக்கப்பட்ட எண்' : 'Protected phone number'}
+                          >
+                            <Lock className="w-3 h-3 text-zinc-400" />
+                            <span className="font-mono">{cadre.phone}</span>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (onCall) {
+                                onCall({ name: cadre.name, phone: cadre.phone }, e);
+                              } else {
+                                window.location.href = `tel:${cadre.phone}`;
+                              }
+                            }}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 border border-emerald-200/80 dark:border-emerald-800/60 shadow-2xs transition-all active:scale-95 group/btn"
+                          >
+                            <Phone className="w-3 h-3 group-hover/btn:animate-bounce" />
+                            <span className="font-mono">{formatPhone(cadre.phone)}</span>
+                          </button>
+                        )
                       ) : (
                         <span className="text-xs text-muted-foreground">-</span>
                       )}

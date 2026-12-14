@@ -16,7 +16,7 @@ import { useBooths } from '@/hooks/use-booths';
 import { useDistricts } from '@/hooks/use-districts';
 import { useState } from 'react';
 import { useLocale } from 'next-intl';
-import { FileText, Printer, X } from "lucide-react";
+import { FileText, Printer, X, Lock } from "lucide-react";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { translatePersonNameToTamil } from '@/lib/name-translations';
 import { formatDesignation } from '@/components/cadre-card';
@@ -41,6 +41,9 @@ export function CadreViewDialog({
   const { data: booths = [] } = useBooths();
   const locale = useLocale();
   const { user, isKilaiScoped } = useUser();
+  const isCadreMasked =
+    Boolean(cadre?.isMasked) ||
+    (isKilaiScoped && (cadre?.level !== 'KILAI' || cadre?.homeKilaiId !== user?.homeKilaiId));
   const canPrintApplicationForm =
     cadre?.level === 'KILAI' &&
     (!isKilaiScoped || (Boolean(cadre?.homeKilaiId) && cadre.homeKilaiId === user?.homeKilaiId));
@@ -123,6 +126,16 @@ export function CadreViewDialog({
           </div>
 
           <div className="grid grid-cols-2 gap-x-4 gap-y-6">
+            {isCadreMasked && (
+              <div className="col-span-2 flex items-center gap-2.5 p-3 rounded-xl bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700 text-xs text-zinc-700 dark:text-zinc-300">
+                <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>
+                  {locale === 'ta'
+                    ? 'பிற பிரிவு நிர்வாகிகளின் தனிப்பட்ட விவரங்கள் (தொலைபேசி, ஆதார், வாக்காளர் எண், ஆவணங்கள்) பகுதியாக மறைக்கப்பட்டுள்ளன.'
+                    : 'Protected view: Aadhaar, Voter ID, full phone number, and verification documents are partially masked for administrators outside your Kilai.'}
+                </span>
+              </div>
+            )}
             <div className="space-y-1">
               <Label className="text-muted-foreground text-xs uppercase tracking-wider">Member ID / Voter ID</Label>
               <div className="font-mono font-bold text-gray-900 dark:text-zinc-100">{cadre.memberId || cadre.voterId || '-'}</div>

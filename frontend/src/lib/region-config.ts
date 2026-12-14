@@ -159,17 +159,43 @@ export function getAssemblyConstituencyLabel(locale: string = 'en'): string {
 }
 
 /**
- * Assembly Constituency code (e.g. "AC-159").
+ * Assembly Constituency code (e.g. "AC-156").
  */
 export function getConstituencyCode(): string {
-  return (process.env.NEXT_PUBLIC_CONSTITUENCY_CODE || 'AC-159').trim();
+  return (process.env.NEXT_PUBLIC_CONSTITUENCY_CODE || 'AC-156').trim();
 }
 
 /**
- * Constituency with code (e.g. "Kurinjipadi (AC-159)").
+ * Constituency with code (e.g. "Kurinjipadi (AC-156)").
  */
 export function getConstituencyWithCode(locale: string = 'en'): string {
   const name = getConstituencyName(locale);
   const code = getConstituencyCode();
   return code ? `${name} (${code})` : name;
+}
+
+/**
+ * District Secretary header details for printouts (English & Tamil).
+ */
+export function getDistrictSecretaryDetails(locale: string = 'en'): {
+  name: string;
+  title: string;
+} {
+  if (locale === 'ta') {
+    return {
+      name: (process.env.NEXT_PUBLIC_DISTRICT_SECRETARY_NAME_TA || 'திரு. B. ராஜ்குமார்').trim(),
+      title: (
+        process.env.NEXT_PUBLIC_DISTRICT_SECRETARY_TITLE_TA ||
+        `${getPartyDistrictName('ta')} மாவட்டச் செயலாளர் | வீட்டு வசதி மற்றும் நகர்ப்புற வளர்ச்சித் துறை அமைச்சர், தமிழ்நாடு அரசு`
+      ).trim(),
+    };
+  }
+
+  return {
+    name: (process.env.NEXT_PUBLIC_DISTRICT_SECRETARY_NAME || 'Thiru B. Rajkumar').trim(),
+    title: (
+      process.env.NEXT_PUBLIC_DISTRICT_SECRETARY_TITLE ||
+      `${getPartyDistrictLabel('en')} Secretary | Minister for Housing and Urban Development, Government of Tamil Nadu`
+    ).trim(),
+  };
 }

@@ -1,11 +1,11 @@
 'use client';
 
 import React from 'react';
-import { Phone, Award, Shield, UserCheck, MapPin, Sparkles, GripVertical } from 'lucide-react';
+import { Phone, Award, Shield, UserCheck, MapPin, Sparkles, GripVertical, Lock } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { CadreActionsMenu } from '@/components/cadres/cadre-actions-menu';
-import { cn } from '@/lib/utils';
+import { cn, isMaskedValue } from '@/lib/utils';
 import {
   translatePersonNameToTamil,
   isCadreExecutiveCommittee,
@@ -431,14 +431,25 @@ export const CadreCard: React.FC<CadreCardProps> = ({
       {/* Footer / Contact Action */}
       <div className="px-4 sm:px-5 pb-4 pt-1 z-10 relative border-t border-zinc-100 dark:border-zinc-800/80 bg-zinc-50/50 dark:bg-zinc-900/50">
         {cadre.phone ? (
-          <button
-            onClick={handleCallClick}
-            className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 hover:bg-emerald-100/90 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 border border-emerald-200/80 dark:border-emerald-800/60 shadow-2xs hover:shadow-xs transition-all active:scale-[0.98] cursor-pointer group/call"
-            title={`${locale === 'ta' ? 'அழைக்க' : 'Call'} ${displayName} (${cadre.phone})`}
-          >
-            <Phone className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 group-hover/call:animate-bounce shrink-0" />
-            <span className="font-mono tracking-tight">{cadre.phone}</span>
-          </button>
+          isMaskedValue(cadre.phone) || cadre.isMasked ? (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-semibold text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/60 cursor-default"
+              title={locale === 'ta' ? 'பாதுகாக்கப்பட்ட எண்' : 'Protected phone number'}
+            >
+              <Lock className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+              <span className="font-mono tracking-tight">{cadre.phone}</span>
+            </div>
+          ) : (
+            <button
+              onClick={handleCallClick}
+              className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 hover:bg-emerald-100/90 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 border border-emerald-200/80 dark:border-emerald-800/60 shadow-2xs hover:shadow-xs transition-all active:scale-[0.98] cursor-pointer group/call"
+              title={`${locale === 'ta' ? 'அழைக்க' : 'Call'} ${displayName} (${cadre.phone})`}
+            >
+              <Phone className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 group-hover/call:animate-bounce shrink-0" />
+              <span className="font-mono tracking-tight">{cadre.phone}</span>
+            </button>
+          )
         ) : (
           <div className="w-full py-2 text-center text-[11px] font-medium text-zinc-400 dark:text-zinc-500 italic">
             {locale === 'ta' ? 'தொலைபேசி எண் பதிவு செய்யப்படவில்லை' : 'No phone registered'}

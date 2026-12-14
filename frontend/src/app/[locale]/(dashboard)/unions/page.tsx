@@ -11,7 +11,8 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Plus, MapPin, Edit2, Trash2, Building2, Building, Store, LayoutGrid, List, Phone, Users, X, ShieldCheck, UserCheck, Layers } from "lucide-react";
+import { Search, Plus, MapPin, Edit2, Trash2, Building2, Building, Store, LayoutGrid, List, Phone, Users, X, ShieldCheck, UserCheck, Layers, Lock } from "lucide-react";
+import { isMaskedValue } from '@/lib/utils';
 import { Link } from '@/i18n/routing';
 import { useTranslations, useLocale } from 'next-intl';
 import {
@@ -385,10 +386,17 @@ export default function UnionsPage() {
                           </TableCell>
                           <TableCell className="py-4 font-medium text-muted-foreground">
                             {contactPhone ? (
-                              <button onClick={(e) => handleInitiateCall(contactPhone, contactName || '', e)} className="inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-800 transition-colors bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-md text-sm">
-                                <Phone className="w-3.5 h-3.5" />
-                                {contactPhone}
-                              </button>
+                              isMaskedValue(contactPhone) || union.isMasked || secretary?.isMasked ? (
+                                <span className="inline-flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 px-2.5 py-1 rounded-md text-sm font-mono">
+                                  <Lock className="w-3.5 h-3.5 text-zinc-400" />
+                                  {contactPhone}
+                                </span>
+                              ) : (
+                                <button onClick={(e) => handleInitiateCall(contactPhone, contactName || '', e)} className="inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-800 transition-colors bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-md text-sm">
+                                  <Phone className="w-3.5 h-3.5" />
+                                  {contactPhone}
+                                </button>
+                              )
                             ) : '-'}
                           </TableCell>
                           <TableCell className="py-4">
@@ -530,13 +538,23 @@ export default function UnionsPage() {
                                   {contactName}
                                 </h4>
                                 {contactPhone ? (
-                                  <button 
-                                    onClick={(e) => handleInitiateCall(contactPhone, contactName || '', e)} 
-                                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 hover:bg-emerald-100/90 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 border border-emerald-200/80 dark:border-emerald-800/60 px-2.5 py-1 rounded-lg transition-all active:scale-95 shadow-xs w-max group/phone"
-                                  >
-                                    <Phone className="w-3 h-3 group-hover/phone:animate-bounce" />
-                                    <span>{contactPhone}</span>
-                                  </button>
+                                  isMaskedValue(contactPhone) || union.isMasked || secretary?.isMasked ? (
+                                    <span
+                                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                                      className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700/60 px-2.5 py-1 rounded-lg w-max cursor-default"
+                                    >
+                                      <Lock className="w-3 h-3 text-zinc-400" />
+                                      <span>{contactPhone}</span>
+                                    </span>
+                                  ) : (
+                                    <button 
+                                      onClick={(e) => handleInitiateCall(contactPhone, contactName || '', e)} 
+                                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 hover:bg-emerald-100/90 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 border border-emerald-200/80 dark:border-emerald-800/60 px-2.5 py-1 rounded-lg transition-all active:scale-95 shadow-xs w-max group/phone"
+                                    >
+                                      <Phone className="w-3 h-3 group-hover/phone:animate-bounce" />
+                                      <span>{contactPhone}</span>
+                                    </button>
+                                  )
                                 ) : (
                                   <span className="text-xs text-zinc-400 italic">{locale === 'ta' ? 'தொலைபேசி எண் இல்லை' : 'No phone provided'}</span>
                                 )}

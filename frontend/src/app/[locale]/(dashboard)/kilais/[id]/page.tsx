@@ -6,6 +6,7 @@ import { useKilai } from '@/hooks/use-kilais';
 import { useUser } from '@/contexts/user-context';
 import { getOrgUnitName, getUnitTypeLabel, getUnionSlug } from '@/lib/org-unit-translations';
 import { createAreaSlug } from '@/lib/area-translations';
+import { isMaskedValue } from '@/lib/utils';
 import { ArrowLeft, MapPin, Building2, Users, Tent, Phone, Upload, Plus, Edit2, ShieldCheck, Mail, Lock } from 'lucide-react';
 import { Link, useRouter } from '@/i18n/routing';
 import { useState, useEffect, useMemo } from 'react';
@@ -214,14 +215,21 @@ export default function KilaiDetailsPage() {
               </div>
             )}
             {kilaiData.phone && (
-              <button
-                type="button"
-                onClick={() => setCallConfirmation({ name: kilaiData.secretaryName || kilaiData.name, phone: kilaiData.phone })}
-                className="inline-flex items-center gap-1.5 text-emerald-700 font-semibold hover:underline cursor-pointer"
-              >
-                <Phone className="w-3.5 h-3.5" />
-                <span className="font-mono">{kilaiData.phone}</span>
-              </button>
+              isMaskedValue(kilaiData.phone) || kilaiData.isMasked ? (
+                <span className="inline-flex items-center gap-1.5 text-zinc-600 font-mono text-sm">
+                  <Lock className="w-3.5 h-3.5 text-zinc-400" />
+                  <span>{kilaiData.phone}</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setCallConfirmation({ name: kilaiData.secretaryName || kilaiData.name, phone: kilaiData.phone })}
+                  className="inline-flex items-center gap-1.5 text-emerald-700 font-semibold hover:underline cursor-pointer"
+                >
+                  <Phone className="w-3.5 h-3.5" />
+                  <span className="font-mono">{kilaiData.phone}</span>
+                </button>
+              )
             )}
             {kilaiData.email && (
               <div className="flex items-center gap-1.5 text-gray-600">

@@ -9,7 +9,7 @@ import {
   UserPlus, Baby, Shield, Store, Sailboat, Scissors, Briefcase, 
   HardHat, Lightbulb, Globe, Stethoscope, Wheat, Palette, 
   HandHeart, Tv, Phone, ShieldCheck, ArrowRight, 
-  LayoutGrid, SlidersHorizontal
+  LayoutGrid, SlidersHorizontal, Lock
 } from 'lucide-react';
 import {
   Carousel,
@@ -25,6 +25,7 @@ import { useWings } from '@/hooks/use-wings';
 import { useDistricts } from '@/hooks/use-districts';
 import { translatePersonNameToTamil, isCoordinatorRole } from '@/lib/name-translations';
 import { getPartyDistrictLabel } from '@/lib/region-config';
+import { isMaskedValue } from '@/lib/utils';
 
 const iconMap: Record<string, any> = {
   Monitor, Scale, Radio, Mic, GraduationCap, Users, TreePine, 
@@ -481,19 +482,29 @@ function WingCoordinatorCard({
 
               {/* Phone / Call Button */}
               {coordinator.phone ? (
-                <button
-                  onClick={(e) => {
-                    if (isClickAllowed && !isClickAllowed()) {
-                      e.preventDefault();
-                      return;
-                    }
-                    onInitiateCall(coordinator.phone, coordinator.name, e);
-                  }}
-                  className="w-full mt-2.5 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 hover:bg-emerald-100/90 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 py-2 rounded-xl transition-all active:scale-95 shadow-2xs cursor-pointer group/call"
-                >
-                  <Phone className="w-3.5 h-3.5 group-hover/call:animate-bounce" />
-                  <span className="font-mono">{coordinator.phone}</span>
-                </button>
+                isMaskedValue(coordinator.phone) || coordinator.isMasked ? (
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-full mt-2.5 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/60 py-2 rounded-xl cursor-default"
+                  >
+                    <Lock className="w-3.5 h-3.5 text-zinc-400" />
+                    <span className="font-mono">{coordinator.phone}</span>
+                  </div>
+                ) : (
+                  <button
+                    onClick={(e) => {
+                      if (isClickAllowed && !isClickAllowed()) {
+                        e.preventDefault();
+                        return;
+                      }
+                      onInitiateCall(coordinator.phone, coordinator.name, e);
+                    }}
+                    className="w-full mt-2.5 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 hover:bg-emerald-100/90 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 py-2 rounded-xl transition-all active:scale-95 shadow-2xs cursor-pointer group/call"
+                  >
+                    <Phone className="w-3.5 h-3.5 group-hover/call:animate-bounce" />
+                    <span className="font-mono">{coordinator.phone}</span>
+                  </button>
+                )
               ) : (
                 <span className="text-[11px] text-zinc-400 italic mt-2.5 text-center">
                   {t('noContactNumber', { fallback: 'No contact number' })}

@@ -10,7 +10,7 @@ import {
   Monitor, Scale, Radio, Mic, GraduationCap, Users, TreePine, 
   History, Rainbow, HeartHandshake, Zap, BookOpen, Baby, 
   Store, Sailboat, Scissors, Briefcase, HardHat, Lightbulb, 
-  Globe, Stethoscope, Wheat, Palette, HandHeart, Tv
+  Globe, Stethoscope, Wheat, Palette, HandHeart, Tv, Lock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -31,7 +31,7 @@ import { useDistricts } from '@/hooks/use-districts';
 import { useUnions } from '@/hooks/use-unions';
 import { useSessionStorage } from '@/hooks/use-session-storage';
 import { useUser } from '@/contexts/user-context';
-import { cn } from '@/lib/utils';
+import { cn, isMaskedValue } from '@/lib/utils';
 
 const iconMap: Record<string, any> = {
   Monitor, Scale, Radio, Mic, GraduationCap, Users, TreePine, 
@@ -486,13 +486,20 @@ export default function WingDetailsPage() {
                 <div className="p-6 pt-0 z-10 relative">
                   <div className="pt-3.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center gap-2">
                     {member.phone ? (
-                      <button 
-                        onClick={(e) => handleInitiateCall(member.phone, member.name, e)} 
-                        className="w-full inline-flex items-center justify-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 hover:bg-emerald-100/90 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 border border-emerald-200/90 dark:border-emerald-800/80 py-2.5 px-4 rounded-xl transition-all active:scale-[0.98] shadow-xs group/phone cursor-pointer"
-                      >
-                        <PhoneCall className="w-4 h-4 text-emerald-600 dark:text-emerald-400 group-hover/phone:animate-bounce shrink-0" />
-                        <span className="font-mono tracking-wider text-[13px]">{member.phone}</span>
-                      </button>
+                      isMaskedValue(member.phone) || member.isMasked ? (
+                        <div className="w-full inline-flex items-center justify-center gap-2 text-xs font-mono font-semibold text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/60 py-2.5 px-4 rounded-xl cursor-default">
+                          <Lock className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                          <span className="tracking-wider text-[13px]">{member.phone}</span>
+                        </div>
+                      ) : (
+                        <button 
+                          onClick={(e) => handleInitiateCall(member.phone, member.name, e)} 
+                          className="w-full inline-flex items-center justify-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 hover:bg-emerald-100/90 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 border border-emerald-200/90 dark:border-emerald-800/80 py-2.5 px-4 rounded-xl transition-all active:scale-[0.98] shadow-xs group/phone cursor-pointer"
+                        >
+                          <PhoneCall className="w-4 h-4 text-emerald-600 dark:text-emerald-400 group-hover/phone:animate-bounce shrink-0" />
+                          <span className="font-mono tracking-wider text-[13px]">{member.phone}</span>
+                        </button>
+                      )
                     ) : (
                       <div className="w-full py-2.5 px-3 rounded-xl bg-zinc-50 dark:bg-zinc-800 text-zinc-400 text-xs text-center italic border border-zinc-200/40">
                         No phone registered
@@ -627,13 +634,20 @@ export default function WingDetailsPage() {
                 <div className="p-5 pt-0 z-10 relative">
                   <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800 flex items-center gap-2">
                     {member.phone ? (
-                      <button 
-                        onClick={(e) => handleInitiateCall(member.phone, member.name, e)} 
-                        className="w-full inline-flex items-center justify-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 hover:bg-emerald-100/90 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 border border-emerald-200/80 dark:border-emerald-800/60 py-2.5 px-3 rounded-xl transition-all active:scale-[0.98] shadow-xs group/phone cursor-pointer"
-                      >
-                        <PhoneCall className="w-3.5 h-3.5 text-emerald-600 group-hover/phone:animate-bounce shrink-0" />
-                        <span className="font-mono tracking-wider">{member.phone}</span>
-                      </button>
+                      isMaskedValue(member.phone) || member.isMasked ? (
+                        <div className="w-full inline-flex items-center justify-center gap-2 text-xs font-mono font-semibold text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/60 py-2.5 px-3 rounded-xl cursor-default">
+                          <Lock className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                          <span className="tracking-wider">{member.phone}</span>
+                        </div>
+                      ) : (
+                        <button 
+                          onClick={(e) => handleInitiateCall(member.phone, member.name, e)} 
+                          className="w-full inline-flex items-center justify-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 hover:bg-emerald-100/90 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 border border-emerald-200/80 dark:border-emerald-800/60 py-2.5 px-3 rounded-xl transition-all active:scale-[0.98] shadow-xs group/phone cursor-pointer"
+                        >
+                          <PhoneCall className="w-3.5 h-3.5 text-emerald-600 group-hover/phone:animate-bounce shrink-0" />
+                          <span className="font-mono tracking-wider">{member.phone}</span>
+                        </button>
+                      )
                     ) : (
                       <div className="w-full py-2.5 px-3 rounded-xl bg-zinc-50 dark:bg-zinc-800 text-zinc-400 text-xs text-center italic border border-zinc-200/40">
                         No phone registered
@@ -764,13 +778,20 @@ export default function WingDetailsPage() {
                       </TableCell>
                       <TableCell>
                         {member.phone ? (
-                          <button
-                            onClick={(e) => handleInitiateCall(member.phone, member.name, e)}
-                            className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 border border-emerald-200/60 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
-                          >
-                            <PhoneCall className="w-3 h-3" />
-                            <span className="font-mono">{member.phone}</span>
-                          </button>
+                          isMaskedValue(member.phone) || member.isMasked ? (
+                            <span className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200/80 px-2.5 py-1 rounded-lg">
+                              <Lock className="w-3 h-3 text-zinc-400" />
+                              <span>{member.phone}</span>
+                            </span>
+                          ) : (
+                            <button
+                              onClick={(e) => handleInitiateCall(member.phone, member.name, e)}
+                              className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 border border-emerald-200/60 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                            >
+                              <PhoneCall className="w-3 h-3" />
+                              <span className="font-mono">{member.phone}</span>
+                            </button>
+                          )
                         ) : (
                           <span className="text-xs text-zinc-400 italic">No phone</span>
                         )}

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { LocalizationInterceptor } from './i18n/localization/localization.interceptor';
+import { KilaiScopeMaskingInterceptor } from './auth/interceptors/kilai-scope-masking.interceptor';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
@@ -49,6 +50,10 @@ import { JourneyModule } from './journey/journey.module';
     {
       provide: APP_INTERCEPTOR,
       useClass: LocalizationInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: KilaiScopeMaskingInterceptor,
     },
   ],
 })

@@ -6,7 +6,7 @@ import {
   Users, Store, Building2, Building, MapPin, ArrowRight, 
   Network, Megaphone, BarChart2, Phone, 
   ShieldCheck, UserCheck, Layers, ChevronRight,
-  Printer
+  Printer, Lock
 } from "lucide-react";
 import {
   Carousel,
@@ -29,6 +29,7 @@ import { translatePersonNameToTamil, translateRoleToTamil, isSecretaryRole } fro
 import { WingsCoordinatorsSection } from '@/components/dashboard/wings-coordinators-section';
 import { printCadreRosterPdf } from '@/lib/cadre-print';
 import { formatDesignation } from '@/components/cadre-card';
+import { isMaskedValue } from '@/lib/utils';
 import {
   getPartyDistrictName,
   getPartyDistrictLabel,
@@ -478,13 +479,20 @@ export default function DashboardPage() {
                 </div>
 
                 {secretary.phone ? (
-                  <button 
-                    onClick={(e) => handleInitiateCall(secretary.phone || '', secretary.name, e)} 
-                    className="w-full mt-3 inline-flex items-center justify-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 border border-emerald-200/80 dark:border-emerald-800/60 py-2.5 px-4 rounded-xl transition-all active:scale-95 shadow-xs cursor-pointer group/call"
-                  >
-                    <Phone className="w-3.5 h-3.5 group-hover/call:animate-bounce" />
-                    <span>{secretary.phone}</span>
-                  </button>
+                  isMaskedValue(secretary.phone) || (secretary as any).isMasked ? (
+                    <div className="w-full mt-3 inline-flex items-center justify-center gap-2 text-xs font-mono font-semibold text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/60 py-2.5 px-4 rounded-xl cursor-default">
+                      <Lock className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                      <span>{secretary.phone}</span>
+                    </div>
+                  ) : (
+                    <button 
+                      onClick={(e) => handleInitiateCall(secretary.phone || '', secretary.name, e)} 
+                      className="w-full mt-3 inline-flex items-center justify-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 border border-emerald-200/80 dark:border-emerald-800/60 py-2.5 px-4 rounded-xl transition-all active:scale-95 shadow-xs cursor-pointer group/call"
+                    >
+                      <Phone className="w-3.5 h-3.5 group-hover/call:animate-bounce" />
+                      <span>{secretary.phone}</span>
+                    </button>
+                  )
                 ) : (
                   <div className="w-full mt-3 py-2 text-center text-xs text-zinc-400 italic border border-dashed rounded-xl">
                     {t('noPhoneRecorded')}
@@ -571,19 +579,26 @@ export default function DashboardPage() {
                           </div>
 
                           {cadre.phone ? (
-                            <button 
-                              onClick={(e) => {
-                                if (!isCadresClickAllowed()) {
-                                  e.preventDefault();
-                                  return;
-                                }
-                                handleInitiateCall(cadre?.phone || '', cadre.name, e);
-                              }} 
-                              className="w-full mt-3 inline-flex items-center justify-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 border border-emerald-200/80 dark:border-emerald-800/60 py-2.5 px-4 rounded-xl transition-all active:scale-95 shadow-xs cursor-pointer group/call"
-                            >
-                              <Phone className="w-3.5 h-3.5 group-hover/call:animate-bounce" />
-                              <span>{cadre.phone}</span>
-                            </button>
+                            isMaskedValue(cadre.phone) || (cadre as any).isMasked ? (
+                              <div className="w-full mt-3 inline-flex items-center justify-center gap-2 text-xs font-mono font-semibold text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/60 py-2.5 px-4 rounded-xl cursor-default">
+                                <Lock className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                                <span>{cadre.phone}</span>
+                              </div>
+                            ) : (
+                              <button 
+                                onClick={(e) => {
+                                  if (!isCadresClickAllowed()) {
+                                    e.preventDefault();
+                                    return;
+                                  }
+                                  handleInitiateCall(cadre?.phone || '', cadre.name, e);
+                                }} 
+                                className="w-full mt-3 inline-flex items-center justify-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 border border-emerald-200/80 dark:border-emerald-800/60 py-2.5 px-4 rounded-xl transition-all active:scale-95 shadow-xs cursor-pointer group/call"
+                              >
+                                <Phone className="w-3.5 h-3.5 group-hover/call:animate-bounce" />
+                                <span>{cadre.phone}</span>
+                              </button>
+                            )
                           ) : (
                             <div className="w-full mt-3 py-2 text-center text-xs text-zinc-400 italic border border-dashed rounded-xl">
                               {t('noPhoneRecorded')}

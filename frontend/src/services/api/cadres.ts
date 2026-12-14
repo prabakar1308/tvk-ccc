@@ -39,6 +39,7 @@ export interface Cadre {
       name: string;
     };
   };
+  isMasked?: boolean;
   district?: {
     id: string;
     name: string;

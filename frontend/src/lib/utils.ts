@@ -85,3 +85,8 @@ export const cleanRomanize = (text: string) => {
     return text;
   }
 };
+
+export function isMaskedValue(val?: string | null): boolean {
+  if (!val) return false;
+  return /[•*X]{2,}/.test(String(val));
+}

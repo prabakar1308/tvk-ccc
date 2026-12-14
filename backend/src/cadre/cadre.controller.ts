@@ -129,8 +129,8 @@ export class CadreController {
 
   @Get()
   @ApiOperation({ summary: 'Get cadres based on filters' })
-  findAll(@Query() query: any) {
-    return this.cadreService.findAll(query);
+  findAll(@Req() req: any, @Query() query: any) {
+    return this.cadreService.findAll(query, req.user);
   }
 
   @Get(':id')

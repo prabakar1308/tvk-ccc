@@ -37,7 +37,8 @@ import {
   Printer,
   ArrowLeftRight,
   GripVertical,
-  CheckCircle2
+  CheckCircle2,
+  Lock
 } from "lucide-react";
 import { Link } from '@/i18n/routing';
 import { useTranslations, useLocale } from 'next-intl';
@@ -74,7 +75,7 @@ import { CadreDragSwapDialog } from '@/components/cadre-drag-swap-dialog';
 import { CallConfirmationDialog } from '@/components/shared/call-confirmation-dialog';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { CadreCard, formatDesignation } from '@/components/cadre-card';
-import { cn } from '@/lib/utils';
+import { cn, isMaskedValue } from '@/lib/utils';
 
 export default function CadresPage() {
   const locale = useLocale();
@@ -1252,19 +1253,29 @@ function matchesRoleFilter(rawRole: string | undefined | null, filterId: string)
                     </TableCell>
                     <TableCell className="font-medium py-3.5 text-muted-foreground">
                       {cadre.phone ? (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setCallConfirmation({ 
-                              name: locale === 'ta' && cadre.name ? translatePersonNameToTamil(cadre.name) : (cadre.name || ''), 
-                              phone: cadre.phone || '' 
-                            });
-                          }}
-                          className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer"
-                        >
-                          <Phone className="w-3 h-3" />
-                          {cadre.phone}
-                        </button>
+                        isMaskedValue(cadre.phone) || cadre.isMasked ? (
+                          <span
+                            className="inline-flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/60 px-2.5 py-1 rounded-lg text-xs font-mono font-bold"
+                            title={locale === 'ta' ? 'பாதுகாக்கப்பட்ட எண்' : 'Protected phone number'}
+                          >
+                            <Lock className="w-3 h-3 text-zinc-400" />
+                            {cadre.phone}
+                          </span>
+                        ) : (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCallConfirmation({ 
+                                name: locale === 'ta' && cadre.name ? translatePersonNameToTamil(cadre.name) : (cadre.name || ''), 
+                                phone: cadre.phone || '' 
+                              });
+                            }}
+                            className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            <Phone className="w-3 h-3" />
+                            {cadre.phone}
+                          </button>
+                        )
                       ) : (
                         '-'
                       )}

@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { I18nService } from '../i18n/i18n.service';
 import { CadreLevel } from '@prisma/client';
+import { isKilaiScopedUser } from '../auth/utils/kilai-masking.util';
 
 export function isExecutiveRole(role?: string | null): boolean {
   if (!role) return false;
@@ -583,7 +584,7 @@ export class CadreService {
     return { message: 'Cadres imported successfully', count: result.count };
   }
 
-  async findAll(query: any) {
+  async findAll(query: any, user?: any) {
     const {
       level,
       districtId,
@@ -607,20 +608,36 @@ export class CadreService {
     if (search && search.trim()) {
       const cleanSearch = search.trim();
       const digitsOnly = cleanSearch.replace(/\s+/g, '');
-      const searchOr: any[] = [
-        { name: { contains: cleanSearch, mode: 'insensitive' } },
+      const kilaiScoped = isKilaiScopedUser(user);
+      const piiConditions: any[] = [
         { phone: { contains: cleanSearch, mode: 'insensitive' } },
         { voterId: { contains: cleanSearch, mode: 'insensitive' } },
         { memberId: { contains: cleanSearch, mode: 'insensitive' } },
+      ];
+      if (digitsOnly && digitsOnly !== cleanSearch) {
+        piiConditions.push({ phone: { contains: digitsOnly, mode: 'insensitive' } });
+      }
+
+      const searchOr: any[] = [
+        { name: { contains: cleanSearch, mode: 'insensitive' } },
         { role: { contains: cleanSearch, mode: 'insensitive' } },
         { homeKilai: { name: { contains: cleanSearch, mode: 'insensitive' } } },
         { union: { name: { contains: cleanSearch, mode: 'insensitive' } } },
         { district: { name: { contains: cleanSearch, mode: 'insensitive' } } },
         { wing: { name: { contains: cleanSearch, mode: 'insensitive' } } },
+        ...(kilaiScoped
+          ? user?.homeKilaiId
+              ? [
+                  {
+                    AND: [
+                      { level: 'KILAI', homeKilaiId: user.homeKilaiId },
+                      { OR: piiConditions },
+                    ],
+                  },
+                ]
+              : []
+          : piiConditions),
       ];
-      if (digitsOnly && digitsOnly !== cleanSearch) {
-        searchOr.push({ phone: { contains: digitsOnly, mode: 'insensitive' } });
-      }
       andConditions.push({ OR: searchOr });
     }
 

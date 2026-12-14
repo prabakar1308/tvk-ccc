@@ -17,7 +17,9 @@ export interface Kilai {
     name: string;
     phone?: string;
     photoUrl?: string;
+    isMasked?: boolean;
   };
+  isMasked?: boolean;
   panchayat?: string;
   panchayatId?: string;
   panchayatRel?: any;

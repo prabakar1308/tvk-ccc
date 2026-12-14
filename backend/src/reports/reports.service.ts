@@ -195,7 +195,7 @@ export class ReportsService {
     const defaultDistrictLabelTa = defaultDistrictTa.endsWith('மாவட்டம்')
       ? defaultDistrictTa
       : `${defaultDistrictTa} மாவட்டம்`;
-    const constituencyCode = (process.env.CONSTITUENCY_CODE || 'AC-159').trim();
+    const constituencyCode = (process.env.CONSTITUENCY_CODE || 'AC-156').trim();
 
     let level: 'district' | 'block' | 'union' | 'panchayat' | 'village' = 'district';
     let scopeTitle = defaultDistrictLabelEn;
