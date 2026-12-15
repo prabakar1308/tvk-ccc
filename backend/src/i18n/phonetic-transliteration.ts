@@ -403,7 +403,10 @@ export function transliterateTamilToEnglish(input: string): string {
       case '\u0BB8': sound = 's'; break;                   // ஸ
       case '\u0BB9': sound = 'h'; break;                   // ஹ
       case '\u0B9C': sound = 'j'; break;                   // ஜ
-      default: sound = ch; break;
+      default:
+        res += ch;
+        i++;
+        continue;
     }
 
     if (VOWEL_SIGNS[n1]) {

@@ -58,8 +58,8 @@ export class I18nService {
       const orgEn = translateOrgUnitNameToEnglish(trimmed);
       if (orgEn && orgEn !== trimmed) return orgEn;
 
-      // Check areas
-      const areaEn = translateAreaToEnglish(trimmed);
+      // Check areas (dictionary-only so person names still get matched before phonetic fallback)
+      const areaEn = translateAreaToEnglish(trimmed, false);
       if (areaEn && areaEn !== trimmed) return areaEn;
 
       // Check person names

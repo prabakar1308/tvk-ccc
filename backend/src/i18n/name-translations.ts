@@ -271,8 +271,8 @@ export const KNOWN_NAME_TRANSLATIONS_TA: Record<string, string> = {
   sathyaraj: 'சத்யராஜ்',
   saradha: 'சாரதா',
   pushpa: 'புஷ்பா',
-  anita: 'அனிதா',
   anitha: 'அனிதா',
+  anita: 'அனிதா',
   savitha: 'சவிதா',
   savita: 'சவிதா',
   sumathi: 'சுமதி',
@@ -378,6 +378,17 @@ export const KNOWN_NAME_TRANSLATIONS_TA: Record<string, string> = {
   ram: 'ராம்',
   lakshmanan: 'லட்சுமணன்',
   bharathi: 'பாரதி',
+  bharathiraja: 'பாரதிராஜா',
+  barathiraja: 'பாரதிராஜா',
+  bharathan: 'பரதன்',
+  barathan: 'பரதன்',
+  bharadhan: 'பரதன்',
+  pasupathi: 'பசுபதி',
+  pasupathy: 'பசுபதி',
+  chandralekha: 'சந்திரலேகா',
+  chandralega: 'சந்திரலேகா',
+  madhi: 'மதி',
+  mathi: 'மதி',
   ilango: 'இளங்கோ',
   elango: 'இளங்கோ',
   tamilarasan: 'தமிழரசன்',
@@ -407,6 +418,7 @@ export const KNOWN_NAME_TRANSLATIONS_TA: Record<string, string> = {
   malathi: 'மாலதி',
   vasanthi: 'வாசந்தி',
   radha: 'ராதா',
+  sutha: 'சுதா',
   sudha: 'சுதா',
   usha: 'உஷா',
   vijaya: 'விஜயா',
@@ -419,7 +431,26 @@ export const KNOWN_NAME_TRANSLATIONS_TA: Record<string, string> = {
   poornima: 'பூர்ணிமா',
   subhashini: 'சுபாஷினி',
   jayashree: 'ஜெயஸ்ரீ',
+  soundharya: 'சௌந்தர்யா',
   soundarya: 'சௌந்தர்யா',
+  saundharya: 'சௌந்தர்யா',
+  savundharya: 'சௌந்தர்யா',
+  chandru: 'சந்துரு',
+  santhuru: 'சந்துரு',
+  sandhuru: 'சந்துரு',
+  gopinath: 'கோபிநாத்',
+  gobinath: 'கோபிநாத்',
+  gopi: 'கோபி',
+  gautham: 'கௌதம்',
+  goutham: 'கௌதம்',
+  gautam: 'கௌதம்',
+  raj: 'ராஜ்',
+  punitha: 'புனிதா',
+  punita: 'புனிதா',
+  durga: 'துர்கா',
+  dhurga: 'துர்கா',
+  durgha: 'துர்கா',
+  durgadevi: 'துர்காதேவி',
   menaka: 'மேனகா',
   gomathi: 'கோமதி',
   chitra: 'சித்ரா',
@@ -958,7 +989,7 @@ export function translatePersonNameToEnglish(name: string): string {
   }
 
   // Handle initials: e.g. "எஸ். செந்தில்" -> "S. Senthil"
-  const initialMatch = trimmed.match(/^(([அ-ஹ]\.\s*)+)(.*)$/);
+  const initialMatch = trimmed.match(/^(([\u0B80-\u0BFF]{1,4}\.\s*)+)(.*)$/);
   if (initialMatch) {
     const rawInitials = initialMatch[1];
     const restName = initialMatch[3].trim();
@@ -966,21 +997,22 @@ export function translatePersonNameToEnglish(name: string): string {
     const enInitials = parts
       .map((p) => {
         for (const [enLetter, taInitial] of Object.entries(INITIALS_MAP_TA)) {
-          if (taInitial.startsWith(p)) return `${enLetter.toUpperCase()}.`;
+          if (taInitial.replace(/\.$/, '') === p) return `${enLetter.toUpperCase()}.`;
         }
         return `${p}.`;
       })
       .join(' ');
     const translatedRest = restName ? translatePersonNameToEnglish(restName) : '';
+    if (restName && !translatedRest) return '';
     return `${enInitials} ${translatedRest}`.trim();
   }
 
   // If contains spaces
   if (trimmed.includes(' ')) {
-    return trimmed
-      .split(/\s+/)
-      .map((part) => translatePersonNameToEnglish(part))
-      .join(' ');
+    const parts = trimmed.split(/\s+/);
+    const translatedParts = parts.map((part) => translatePersonNameToEnglish(part));
+    if (translatedParts.some((part) => !part)) return '';
+    return translatedParts.join(' ');
   }
 
   return '';

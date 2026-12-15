@@ -380,7 +380,10 @@ export function transliterateTamilToEnglish(input: string): string {
       case '\u0BB8': sound = 's'; break;
       case '\u0BB9': sound = 'h'; break;
       case '\u0B9C': sound = 'j'; break;
-      default: sound = ch; break;
+      default:
+        res += ch;
+        i++;
+        continue;
     }
 
     if (VOWEL_SIGNS[n1]) {

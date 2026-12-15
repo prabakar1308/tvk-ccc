@@ -14,6 +14,7 @@ import {
 import { KilaisService } from './kilais.service';
 import { CreateKilaiDto } from './dto/create-kilai.dto';
 import { UpdateKilaiDto } from './dto/update-kilai.dto';
+import { BulkUpdateKilaiCadresDto } from './dto/bulk-update-kilai-cadres.dto';
 import {
   ApiTags,
   ApiOperation,
@@ -121,6 +122,18 @@ export class KilaisController {
       delete updateKilaiDto.unionId;
     }
     return this.kilaisService.update(id, updateKilaiDto);
+  }
+
+  @Patch(':id/cadres/bulk-update')
+  @RequirePermissions('cadres:write')
+  @ApiOperation({ summary: 'Bulk update specific fields for cadres in a Kilai' })
+  async bulkUpdateCadres(
+    @Req() req: any,
+    @Param('id') id: string,
+    @Body() payload: BulkUpdateKilaiCadresDto,
+  ) {
+    await this.kilaisService.assertKilaiWriteAccess(id, req.user);
+    return this.kilaisService.bulkUpdateCadres(id, payload);
   }
 
   @Delete(':id')

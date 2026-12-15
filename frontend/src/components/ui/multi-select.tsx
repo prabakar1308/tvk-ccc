@@ -29,6 +29,7 @@ export interface MultiSelectDropdownProps {
   getOptionValue: (option: any) => string;
   getOptionLabel: (option: any) => string;
   getOptionBadgeLabel?: (option: any) => string;
+  filterOptions?: (options: any[], search: string) => any[];
   
   displayStyle?: 'badges' | 'comma-separated';
   disabled?: boolean;
@@ -46,12 +47,67 @@ export function MultiSelectDropdown({
   getOptionValue,
   getOptionLabel,
   getOptionBadgeLabel,
+  filterOptions,
   displayStyle = 'comma-separated',
   disabled = false,
   creatable = true,
 }: MultiSelectDropdownProps) {
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState("");
+  const [highlightedValue, setHighlightedValue] = React.useState("");
+  const listRef = React.useRef<HTMLDivElement>(null);
+
+  const filteredOptions = React.useMemo(() => {
+    const trimmed = search.trim();
+    if (!trimmed) return options;
+    if (filterOptions) {
+      return filterOptions(options, search);
+    }
+    const tokens = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
+    return options.filter((option) => {
+      const optVal = String(getOptionValue(option) ?? "").toLowerCase();
+      const optLabel = String(getOptionLabel(option) ?? "").toLowerCase();
+      const altName =
+        typeof option === "object" && option !== null && "nameTa" in option && option.nameTa
+          ? String(option.nameTa).toLowerCase()
+          : "";
+      const haystack = `${optVal} ${optLabel} ${altName}`;
+      return tokens.every((token) => haystack.includes(token));
+    });
+  }, [options, search, filterOptions, getOptionValue, getOptionLabel]);
+
+  const firstItemValue = React.useMemo(() => {
+    if (filteredOptions.length === 0) return "";
+    const first = filteredOptions[0];
+    return `${getOptionValue(first)} ${getOptionLabel(first)}`.trim();
+  }, [filteredOptions, getOptionValue, getOptionLabel]);
+
+  const activeCommandValue = highlightedValue || firstItemValue;
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    setOpen(nextOpen);
+    setHighlightedValue("");
+    if (!nextOpen) {
+      setSearch("");
+    }
+  };
+
+  const handleSearchChange = (nextSearch: string) => {
+    setSearch(nextSearch);
+    setHighlightedValue("");
+  };
+
+  React.useEffect(() => {
+    if (!open) return;
+    const resetScroll = () => {
+      if (listRef.current) {
+        listRef.current.scrollTop = 0;
+      }
+    };
+    resetScroll();
+    const rafId = requestAnimationFrame(resetScroll);
+    return () => cancelAnimationFrame(rafId);
+  }, [open, search]);
 
   const handleSelect = (currentValue: string) => {
     const opt = options.find((o) => getOptionValue(o) === currentValue);
@@ -92,7 +148,7 @@ export function MultiSelectDropdown({
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger 
         render={
           <Button 
@@ -161,14 +217,18 @@ export function MultiSelectDropdown({
           <ChevronsUpDown className="h-4 w-4 opacity-50" />
         </div>
       </PopoverTrigger>
-      <PopoverContent className="w-[var(--anchor-width)] p-0" align="start">
-        <Command>
+      <PopoverContent className="w-[var(--anchor-width)] min-w-[240px] p-0" align="start">
+        <Command
+          shouldFilter={false}
+          value={activeCommandValue}
+          onValueChange={setHighlightedValue}
+        >
           <CommandInput 
             placeholder={searchPlaceholder} 
             value={search}
-            onValueChange={setSearch}
+            onValueChange={handleSearchChange}
           />
-          <CommandList>
+          <CommandList ref={listRef} className="max-h-60">
             <CommandEmpty>
               {creatable && search.trim().length > 0 ? (
                 <div 
@@ -179,7 +239,7 @@ export function MultiSelectDropdown({
                   }}
                   onClick={() => {
                     handleCreate(search);
-                    setOpen(false);
+                    handleOpenChange(false);
                   }}
                 >
                   <span className="text-muted-foreground mr-1">{createLabel}</span>
@@ -190,7 +250,7 @@ export function MultiSelectDropdown({
               )}
             </CommandEmpty>
             <CommandGroup>
-              {options.map((option) => {
+              {filteredOptions.map((option) => {
                 const optionValue = getOptionValue(option);
                 const isSelected = value.includes(optionValue) || 
                   (typeof option === 'object' && option !== null && 'nameTa' in option && value.includes(option.nameTa));
@@ -198,7 +258,7 @@ export function MultiSelectDropdown({
                 return (
                   <CommandItem
                     key={optionValue}
-                    value={`${optionValue} ${label}`}
+                    value={`${optionValue} ${label}`.trim()}
                     onSelect={() => handleSelect(optionValue)}
                   >
                     <Check 

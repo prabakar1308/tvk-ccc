@@ -282,7 +282,7 @@ export function translateAreaToTamil(area: string): string {
 /**
  * Translates a Tamil or normalized area name to its English canonical name.
  */
-export function translateAreaToEnglish(area: string): string {
+export function translateAreaToEnglish(area: string, usePhoneticFallback = true): string {
   if (!area || typeof area !== 'string') return area;
   const trimmed = area.trim();
 
@@ -311,9 +311,11 @@ export function translateAreaToEnglish(area: string): string {
   if (wardMatch) return `Ward ${wardMatch[1]}`;
 
   // 4. Phonetic transliteration for Tamil Nadu place names/villages
-  const phonetic = transliterateTamilToEnglish(trimmed);
-  if (phonetic && phonetic !== trimmed) {
-    return phonetic;
+  if (usePhoneticFallback) {
+    const phonetic = transliterateTamilToEnglish(trimmed);
+    if (phonetic && phonetic !== trimmed) {
+      return phonetic;
+    }
   }
 
   return trimmed;

@@ -7,7 +7,7 @@ import { useUser } from '@/contexts/user-context';
 import { getOrgUnitName, getUnitTypeLabel, getUnionSlug } from '@/lib/org-unit-translations';
 import { createAreaSlug } from '@/lib/area-translations';
 import { isMaskedValue } from '@/lib/utils';
-import { ArrowLeft, MapPin, Building2, Users, Tent, Phone, Upload, Plus, Edit2, ShieldCheck, Mail, Lock } from 'lucide-react';
+import { ArrowLeft, MapPin, Building2, Users, Tent, Upload, Plus, Edit2, ShieldCheck, Lock, ListChecks, ChevronDown, SlidersHorizontal, FileText } from 'lucide-react';
 import { Link, useRouter } from '@/i18n/routing';
 import { useState, useEffect, useMemo } from 'react';
 import { CadreFormDialog } from '@/components/cadre-form-dialog';
@@ -15,10 +15,20 @@ import { CadreViewDialog } from '@/components/cadre-view-dialog';
 import { CadreMoveSwapDialog } from '@/components/cadre-move-swap-dialog';
 import { KilaiSecretaryAccessDialog } from '../components/kilai-secretary-access-dialog';
 import { KilaiEditDialog } from '../components/kilai-edit-dialog';
+import { KilaiBulkUpdateCadresDialog } from '../components/kilai-bulk-update-cadres-dialog';
+import { KilaiApplicationPrintDialog } from '@/components/kilai-application-print-dialog';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
 import { useQueryClient } from '@tanstack/react-query';
 import { CallConfirmationDialog } from '@/components/shared/call-confirmation-dialog';
-import { CadreCard } from '@/components/cadre-card';
 import { CadreRosterTable } from '@/components/cadres/cadre-roster-table';
 import { resolveUnionSecretaryName } from '@/lib/cadre-print';
 import { getPartyDistrictName, getConstituencyName } from '@/lib/region-config';
@@ -56,6 +66,8 @@ export default function KilaiDetailsPage() {
   const [moveSwapCadre, setMoveSwapCadre] = useState<any | null>(null);
   const [isSecretaryAccessOpen, setIsSecretaryAccessOpen] = useState(false);
   const [isEditKilaiOpen, setIsEditKilaiOpen] = useState(false);
+  const [isBulkUpdateOpen, setIsBulkUpdateOpen] = useState(false);
+  const [isApplicationPrintOpen, setIsApplicationPrintOpen] = useState(false);
 
   const activeSecretaryAccessCount = useMemo(() => {
     const cadres = (kilai as any)?.kilaiCadres || [];
@@ -151,55 +163,162 @@ export default function KilaiDetailsPage() {
           </div>
         </div>
         {/* Button actions */}
-        {(isSuperAdmin || canEditThisKilai || canEditThisKilaiCadres) && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 min-[1601px]:flex min-[1601px]:items-center min-[1601px]:justify-end items-stretch gap-2.5 w-full xl:w-auto xl:shrink-0">
-            {isSuperAdmin && (
-              <Button
-                variant="outline"
-                onClick={() => setIsSecretaryAccessOpen(true)}
-                className="w-full min-[1601px]:w-auto justify-center border-[#8F0A1B]/30 text-[#8F0A1B] hover:bg-[#8F0A1B]/10 font-bold shadow-sm h-10 sm:h-11 px-4 rounded-lg cursor-pointer whitespace-nowrap"
-              >
-                <ShieldCheck className="mr-2 h-4 w-4 shrink-0 text-[#8F0A1B]" />
-                <span>{locale === 'ta' ? 'செயலாளர் அணுகல்' : 'Secretary Access'}</span>
-                {activeSecretaryAccessCount > 0 && (
-                  <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-600 text-white">
-                    {activeSecretaryAccessCount}
-                  </span>
-                )}
-              </Button>
-            )}
-            {canEditThisKilai && (
-              <Button
-                variant="outline"
-                onClick={() => setIsEditKilaiOpen(true)}
-                className="w-full min-[1601px]:w-auto justify-center border-zinc-300 text-zinc-800 hover:bg-zinc-100 font-semibold shadow-sm h-10 sm:h-11 px-4 rounded-lg cursor-pointer whitespace-nowrap"
-              >
-                <Edit2 className="mr-2 h-4 w-4 shrink-0 text-primary" />
-                <span>{locale === 'ta' ? 'கிளை விவரத்தைத் திருத்து' : 'Edit Kilai Details'}</span>
-              </Button>
-            )}
-            {canEditThisKilaiCadres && (
-              <>
-                <Link href={`/cadres/import?kilaiId=${kilaiData.id}`} className="w-full min-[1601px]:w-auto">
+        {(canEditThisKilai || canEditThisKilaiCadres || canPrintThisKilai) && (() => {
+          const dropdownItemsCount =
+            (canEditThisKilaiCadres ? 2 : 0) +
+            (canPrintThisKilai ? 1 : 0) +
+            (canEditThisKilai ? 1 : 0);
+          const hasKilaiCadres = Boolean(kilaiData.kilaiCadres && kilaiData.kilaiCadres.length > 0);
+
+          return (
+            <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-2.5 w-full xl:w-auto xl:shrink-0">
+              {dropdownItemsCount === 1 && canEditThisKilai && (
+                <Button
+                  variant="outline"
+                  onClick={() => setIsEditKilaiOpen(true)}
+                  className="flex-1 sm:flex-none justify-center border-zinc-300 text-zinc-800 hover:bg-zinc-100 font-semibold shadow-sm h-10 sm:h-11 px-4 rounded-lg cursor-pointer whitespace-nowrap"
+                >
+                  <Edit2 className="mr-2 h-4 w-4 shrink-0 text-primary" />
+                  <span>{locale === 'ta' ? 'கிளை விவரத்தைத் திருத்து' : 'Edit Kilai Details'}</span>
+                </Button>
+              )}
+
+              {dropdownItemsCount === 1 && canPrintThisKilai && (
+                <Button
+                  variant="outline"
+                  disabled={!hasKilaiCadres}
+                  onClick={() => setIsApplicationPrintOpen(true)}
+                  className="flex-1 sm:flex-none justify-center border-[#8F0A1B]/30 text-[#8F0A1B] hover:bg-[#8F0A1B]/5 font-semibold shadow-sm h-10 sm:h-11 px-4 rounded-lg cursor-pointer whitespace-nowrap"
+                >
+                  <FileText className="mr-2 h-4 w-4 shrink-0 text-[#8F0A1B]" />
+                  <span>{locale === 'ta' ? 'விண்ணப்பப் படிவங்கள்' : 'Application Forms'}</span>
+                </Button>
+              )}
+
+              {dropdownItemsCount >= 2 && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    type="button"
+                    className="inline-flex items-center justify-center gap-2 flex-1 sm:flex-none h-10 sm:h-11 px-4 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-800 font-semibold text-sm shadow-sm transition-colors cursor-pointer whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                  >
+                    <SlidersHorizontal className="w-4 h-4 text-primary shrink-0" />
+                    <span>{locale === 'ta' ? 'நிர்வாக செயல்கள்' : 'Manage'}</span>
+                    <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                  </DropdownMenuTrigger>
+
+                  <DropdownMenuContent
+                    align="end"
+                    sideOffset={6}
+                    className="w-72 p-1.5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-xl z-50"
+                  >
+                    {(canEditThisKilaiCadres || canPrintThisKilai) && (
+                      <DropdownMenuGroup>
+                        <DropdownMenuLabel className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                          {locale === 'ta' ? 'நிர்வாகிகள்' : 'Administrators'}
+                        </DropdownMenuLabel>
+                        {canEditThisKilaiCadres && (
+                          <>
+                            <DropdownMenuItem
+                              onClick={() => setIsModalOpen(true)}
+                              className="flex items-start gap-2.5 px-2.5 py-2 rounded-lg cursor-pointer"
+                            >
+                              <Plus className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                                  {locale === 'ta' ? 'நிர்வாகியை பதிவு செய்' : 'Register Administrator'}
+                                </p>
+                                <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">
+                                  {locale === 'ta'
+                                    ? 'புதிய கிளை நிர்வாகியை சேர்க்க'
+                                    : 'Add a single administrator to this kilai'}
+                                </p>
+                              </div>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              disabled={!hasKilaiCadres}
+                              onClick={() => setIsBulkUpdateOpen(true)}
+                              className="flex items-start gap-2.5 px-2.5 py-2 rounded-lg cursor-pointer"
+                            >
+                              <ListChecks className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                                  {locale === 'ta' ? 'மொத்த திருத்தம்' : 'Bulk Update Fields'}
+                                </p>
+                                <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">
+                                  {locale === 'ta'
+                                    ? 'சாவடி, ஊராட்சி, கிராமம் ஒரே நேரத்தில்'
+                                    : 'Update booth, panchayat, or village at once'}
+                                </p>
+                              </div>
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                        {canPrintThisKilai && (
+                          <DropdownMenuItem
+                            disabled={!hasKilaiCadres}
+                            onClick={() => setIsApplicationPrintOpen(true)}
+                            className="flex items-start gap-2.5 px-2.5 py-2 rounded-lg cursor-pointer"
+                          >
+                            <FileText className="w-4 h-4 text-[#8F0A1B] shrink-0 mt-0.5" />
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-[#8F0A1B]">
+                                {locale === 'ta' ? 'விண்ணப்பப் படிவங்கள்' : 'Application Forms'}
+                              </p>
+                              <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">
+                                {locale === 'ta'
+                                  ? 'கிளைக் கழக விண்ணப்பப் படிவங்கள் (2026) அச்சிடு'
+                                  : 'Print Kilai Application Forms (2026)'}
+                              </p>
+                            </div>
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuGroup>
+                    )}
+
+                    {(canEditThisKilaiCadres || canPrintThisKilai) && canEditThisKilai && (
+                      <DropdownMenuSeparator className="my-1.5" />
+                    )}
+
+                    {canEditThisKilai && (
+                      <DropdownMenuGroup>
+                        <DropdownMenuLabel className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                          {locale === 'ta' ? 'கிளை அமைப்புகள்' : 'Kilai Settings'}
+                        </DropdownMenuLabel>
+                        <DropdownMenuItem
+                          onClick={() => setIsEditKilaiOpen(true)}
+                          className="flex items-start gap-2.5 px-2.5 py-2 rounded-lg cursor-pointer"
+                        >
+                          <Edit2 className="w-4 h-4 text-zinc-600 dark:text-zinc-300 shrink-0 mt-0.5" />
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                              {locale === 'ta' ? 'கிளை விவரத்தைத் திருத்து' : 'Edit Kilai Details'}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">
+                              {locale === 'ta'
+                                ? 'பெயர், ஊராட்சி, சாவடிகள், கிராமங்கள்'
+                                : 'Name, panchayat, linked booths & villages'}
+                            </p>
+                          </div>
+                        </DropdownMenuItem>
+                      </DropdownMenuGroup>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+
+              {canEditThisKilaiCadres && (
+                <Link href={`/cadres/import?kilaiId=${kilaiData.id}`} className="flex-1 sm:flex-none">
                   <Button
-                    variant="outline"
-                    className="w-full min-[1601px]:w-auto justify-center border-primary/20 text-primary hover:bg-primary/5 font-semibold shadow-sm h-10 sm:h-11 px-4 rounded-lg cursor-pointer whitespace-nowrap"
+                    className="w-full justify-center bg-primary hover:bg-primary/90 text-white font-semibold shadow-md h-10 sm:h-11 px-5 rounded-lg transition-transform active:scale-95 cursor-pointer whitespace-nowrap"
                   >
                     <Upload className="mr-2 h-4 w-4 shrink-0" />
                     <span>{locale === 'ta' ? 'நிர்வாகிகளை இறக்குமதி செய்' : 'Import Administrators'}</span>
                   </Button>
                 </Link>
-                <Button
-                  onClick={() => setIsModalOpen(true)}
-                  className="w-full min-[1601px]:w-auto justify-center bg-primary hover:bg-primary/90 text-white font-semibold shadow-md h-10 sm:h-11 px-5 rounded-lg transition-transform active:scale-95 cursor-pointer whitespace-nowrap"
-                >
-                  <Plus className="mr-2 h-4 w-4 shrink-0" />
-                  <span>{locale === 'ta' ? 'நிர்வாகியை பதிவு செய்' : 'Register Administrator'}</span>
-                </Button>
-              </>
-            )}
-          </div>
-        )}
+              )}
+            </div>
+          );
+        })()}
       </div>
 
       {/* Kilai Contact & Office Details Summary */}
@@ -358,6 +477,25 @@ export default function KilaiDetailsPage() {
         allowReorder={canEditThisKilaiCadres}
         allowPrintPdf={canPrintThisKilai}
         allowPrintApplication={canPrintThisKilai}
+        showToolbarApplicationButton={false}
+        toolbarActionsAfterPrint={
+          isSuperAdmin ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsSecretaryAccessOpen(true)}
+              className="h-9 px-3.5 rounded-xl text-xs font-bold border-[#8F0A1B]/30 text-[#8F0A1B] hover:bg-[#8F0A1B]/10 shadow-xs transition-transform active:scale-95 shrink-0 cursor-pointer"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 mr-1.5 text-[#8F0A1B]" />
+              <span>{locale === 'ta' ? 'செயலாளர் அணுகல்' : 'Secretary Access'}</span>
+              {activeSecretaryAccessCount > 0 && (
+                <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-600 text-white leading-none">
+                  {activeSecretaryAccessCount}
+                </span>
+              )}
+            </Button>
+          ) : undefined
+        }
         onView={(c) => setViewingCadre(c)}
         onEdit={canEditThisKilaiCadres ? (e, c) => handleOpenEdit(e, c) : undefined}
         onDelete={canDeleteThisKilaiCadres ? (e, cadreId) => handleDelete(e, cadreId) : undefined}
@@ -461,6 +599,39 @@ export default function KilaiDetailsPage() {
           onSuccess={() => {
             queryClient.invalidateQueries({ queryKey: ['kilais'] });
             queryClient.invalidateQueries({ queryKey: ['kilais', kilaiData.id] });
+          }}
+        />
+      )}
+
+      {canEditThisKilaiCadres && (
+        <KilaiBulkUpdateCadresDialog
+          isOpen={isBulkUpdateOpen}
+          onOpenChange={setIsBulkUpdateOpen}
+          kilai={kilaiData}
+          locale={locale}
+          onSuccess={() => {
+            queryClient.invalidateQueries({ queryKey: ['kilais'] });
+            queryClient.invalidateQueries({ queryKey: ['kilais', kilaiData.id] });
+            queryClient.invalidateQueries({ queryKey: ['cadres'] });
+          }}
+        />
+      )}
+
+      {canPrintThisKilai && (
+        <KilaiApplicationPrintDialog
+          isOpen={isApplicationPrintOpen}
+          onOpenChange={setIsApplicationPrintOpen}
+          cadres={kilaiData.kilaiCadres || []}
+          context={{
+            districtName: kilaiData.union?.district?.name || kilaiData.district?.name || getPartyDistrictName(locale),
+            unionName: getOrgUnitName(kilaiData.union, locale) || kilaiData.union?.name || (locale === 'ta' ? 'ஒன்றியம்' : 'Union'),
+            panchayatName: kilaiData.panchayatRel
+              ? (locale === 'ta' && kilaiData.panchayatRel.nameTa ? kilaiData.panchayatRel.nameTa : kilaiData.panchayatRel.name)
+              : (kilaiData.panchayat && kilaiData.panchayat !== '-' ? kilaiData.panchayat : undefined),
+            kilaiName:
+              locale === 'ta' && kilaiData.tamilName
+                ? `${kilaiData.name} (${kilaiData.tamilName})`
+                : kilaiData.name,
           }}
         />
       )}

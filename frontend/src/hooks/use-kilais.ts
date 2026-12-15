@@ -1,6 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocale } from 'next-intl';
-import { kilaiApi, Kilai, CreateKilaiDto } from '@/services/api/kilais';
+import {
+  kilaiApi,
+  Kilai,
+  CreateKilaiDto,
+  BulkUpdateKilaiCadresDto,
+} from '@/services/api/kilais';
 
 export function useKilais() {
   const locale = useLocale();
@@ -120,6 +125,20 @@ export function useRevokeKilaiSecretaryAccess() {
   return useMutation({
     mutationFn: ({ kilaiId, cadreId }: { kilaiId: string; cadreId: string }) =>
       kilaiApi.revokeSecretaryAccess(kilaiId, cadreId),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['kilais'] });
+      queryClient.invalidateQueries({ queryKey: ['kilais', variables.kilaiId] });
+      queryClient.invalidateQueries({ queryKey: ['cadres'] });
+    },
+  });
+}
+
+export function useBulkUpdateKilaiCadres() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ kilaiId, data }: { kilaiId: string; data: BulkUpdateKilaiCadresDto }) =>
+      kilaiApi.bulkUpdateCadres(kilaiId, data),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['kilais'] });
       queryClient.invalidateQueries({ queryKey: ['kilais', variables.kilaiId] });

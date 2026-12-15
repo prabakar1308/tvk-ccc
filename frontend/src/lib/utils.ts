@@ -35,6 +35,8 @@ export const cleanRomanize = (text: string) => {
                .replace(/kanesan/g, 'ganesan')
                .replace(/kanesh/g, 'ganesh')
                .replace(/kopal/g, 'gopal')
+               .replace(/kobal/g, 'gopal')
+               .replace(/gobal/g, 'gopal')
                .replace(/kovind/g, 'govind')
                .replace(/palamurugan/g, 'balamurugan')
                .replace(/palasubrama/g, 'balasubrama')
@@ -71,7 +73,27 @@ export const cleanRomanize = (text: string) => {
                .replace(/parvadi/g, 'parvathy')
                .replace(/\bamuda\b/g, 'amutha')
                .replace(/manigandan/g, 'manikandan')
-               .replace(/\bnadiya\b/g, 'nathiya');
+               .replace(/\bnadiya\b/g, 'nathiya')
+               .replace(/\bkeda\b/g, 'geetha')
+               .replace(/\bmadi\b/g, 'madhi')
+               .replace(/\bsuda\b/g, 'sutha')
+               .replace(/\bparadan\b/g, 'bharathan')
+               .replace(/pasubadi/g, 'pasupathi')
+               .replace(/santhiralega/g, 'chandralekha')
+               .replace(/\banida\b/g, 'anitha')
+               .replace(/sangeda/g, 'sangeetha')
+               .replace(/saundharya/g, 'soundharya')
+               .replace(/savundharya/g, 'soundharya')
+               .replace(/\bsanthuru\b/g, 'chandru')
+               .replace(/kobinath/g, 'gopinath')
+               .replace(/kopinath/g, 'gopinath')
+               .replace(/\bmogan/g, 'mohan')
+               .replace(/\bkaudam\b/g, 'gautham')
+               .replace(/\bkautham\b/g, 'gautham')
+               .replace(/\bpunida\b/g, 'punitha')
+               .replace(/\bparadiraja\b/g, 'bharathiraja')
+               .replace(/\bparadi\b/g, 'bharathi')
+               .replace(/\bthurkk?a\b/g, 'durga');
 
       // Title Case
       res = res.split(/([\s.])/).map((w: any) => {

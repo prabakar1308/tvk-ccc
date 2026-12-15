@@ -443,7 +443,7 @@ export function printCadreRosterPdf(options: PrintCadreRosterOptions) {
           padding: 7px 12px;
         }
         .secretary-highlight-name {
-          font-size: 12.5px;
+          font-size: 13px;
           font-weight: 900;
           color: #8F0A1B;
           line-height: 1.25;

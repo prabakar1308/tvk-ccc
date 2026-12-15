@@ -3,6 +3,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { I18nService } from '../i18n/i18n.service';
 import { CreateKilaiDto } from './dto/create-kilai.dto';
 import { UpdateKilaiDto } from './dto/update-kilai.dto';
+import {
+  BulkUpdateCadreFieldsDto,
+  BulkUpdateKilaiCadresDto,
+} from './dto/bulk-update-kilai-cadres.dto';
 import { translateAreaToEnglish, translateAreaToTamil } from '../i18n/area-translations';
 import * as bcrypt from 'bcrypt';
 
@@ -1001,5 +1005,175 @@ export class KilaisService {
       cadreName: cadre.name,
       message: `Kilai Secretary access revoked for ${cadre.name}`,
     };
+  }
+
+  async bulkUpdateCadres(id: string, payload: BulkUpdateKilaiCadresDto) {
+    const resolvedKilaiId = await this.resolveKilaiId(id);
+
+    const kilai = await this.prisma.kilai.findUnique({
+      where: { id: resolvedKilaiId },
+      select: { id: true },
+    });
+    if (!kilai) {
+      throw new NotFoundException(`Kilai with ID "${id}" not found`);
+    }
+
+    const kilaiCadres = await this.prisma.cadre.findMany({
+      where: {
+        homeKilaiId: resolvedKilaiId,
+        level: 'KILAI',
+      },
+      select: {
+        id: true,
+        boothNo: true,
+        panchayat: true,
+        village: true,
+        area: true,
+        remarks: true,
+      },
+    });
+
+    const cadreById = new Map(kilaiCadres.map((c) => [c.id, c]));
+
+    const cleanField = (value: unknown): string | null => {
+      if (value === null || value === undefined) return null;
+      const trimmed = String(value).trim();
+      return trimmed ? trimmed : null;
+    };
+
+    const ALLOWED_FIELDS: Array<keyof BulkUpdateCadreFieldsDto> = [
+      'boothNo',
+      'panchayat',
+      'village',
+      'area',
+      'remarks',
+    ];
+
+    const buildUpdateData = (
+      existing: {
+        panchayat: string | null;
+        village: string | null;
+        area: string | null;
+      },
+      rawFields: BulkUpdateCadreFieldsDto,
+    ) => {
+      const data: Record<string, string | null> = {};
+      for (const key of ALLOWED_FIELDS) {
+        if (rawFields[key] !== undefined) {
+          data[key] = cleanField(rawFields[key]);
+        }
+      }
+
+      if (
+        (data.panchayat !== undefined || data.village !== undefined) &&
+        rawFields.area === undefined
+      ) {
+        const nextPanchayat =
+          data.panchayat !== undefined ? data.panchayat : existing.panchayat;
+        const nextVillage =
+          data.village !== undefined ? data.village : existing.village;
+        data.area =
+          [nextPanchayat, nextVillage].filter(Boolean).join(', ') || null;
+      }
+
+      return data;
+    };
+
+    if (Array.isArray(payload?.items) && payload.items.length > 0) {
+      const seenIds = new Set<string>();
+      const updates: Array<{ id: string; data: Record<string, string | null> }> = [];
+
+      for (const item of payload.items) {
+        if (!item?.cadreId || !cadreById.has(item.cadreId)) {
+          throw new BadRequestException(
+            'One or more selected administrators do not belong to this Kilai.',
+          );
+        }
+        if (seenIds.has(item.cadreId)) {
+          throw new BadRequestException(
+            `Duplicate administrator ID "${item.cadreId}" in bulk update request.`,
+          );
+        }
+        seenIds.add(item.cadreId);
+
+        const existing = cadreById.get(item.cadreId)!;
+        const data = buildUpdateData(existing, item);
+        if (Object.keys(data).length > 0) {
+          updates.push({ id: item.cadreId, data });
+        }
+      }
+
+      if (updates.length === 0) {
+        throw new BadRequestException(
+          'At least one field (boothNo, panchayat, village, area, or remarks) must be provided.',
+        );
+      }
+
+      await this.prisma.$transaction(
+        updates.map((u) =>
+          this.prisma.cadre.update({
+            where: { id: u.id },
+            data: u.data,
+          }),
+        ),
+      );
+
+      return {
+        success: true,
+        kilaiId: resolvedKilaiId,
+        updatedCount: updates.length,
+      };
+    }
+
+    if (payload?.fields && typeof payload.fields === 'object') {
+      const hasAnyField = ALLOWED_FIELDS.some(
+        (key) => payload.fields![key] !== undefined,
+      );
+      if (!hasAnyField) {
+        throw new BadRequestException(
+          'At least one field (boothNo, panchayat, village, area, or remarks) must be provided.',
+        );
+      }
+
+      let targetCadres = kilaiCadres;
+      if (Array.isArray(payload.cadreIds)) {
+        const uniqueIds = Array.from(new Set(payload.cadreIds.filter(Boolean)));
+        if (uniqueIds.length === 0) {
+          throw new BadRequestException(
+            'Please select at least one administrator to update.',
+          );
+        }
+        const invalidId = uniqueIds.find((cid) => !cadreById.has(cid));
+        if (invalidId) {
+          throw new BadRequestException(
+            'One or more selected administrators do not belong to this Kilai.',
+          );
+        }
+        targetCadres = uniqueIds.map((cid) => cadreById.get(cid)!);
+      } else if (targetCadres.length === 0) {
+        throw new BadRequestException(
+          'No administrators found in this Kilai to update.',
+        );
+      }
+
+      await this.prisma.$transaction(
+        targetCadres.map((cadre) =>
+          this.prisma.cadre.update({
+            where: { id: cadre.id },
+            data: buildUpdateData(cadre, payload.fields!),
+          }),
+        ),
+      );
+
+      return {
+        success: true,
+        kilaiId: resolvedKilaiId,
+        updatedCount: targetCadres.length,
+      };
+    }
+
+    throw new BadRequestException(
+      'Invalid bulk update payload. Provide either fields or items.',
+    );
   }
 }

@@ -65,6 +65,24 @@ export interface CreateKilaiDto {
   linkedBooths?: string[];
 }
 
+export interface BulkUpdateKilaiCadreFields {
+  boothNo?: string | null;
+  panchayat?: string | null;
+  village?: string | null;
+  area?: string | null;
+  remarks?: string | null;
+}
+
+export interface BulkUpdateKilaiCadreItem extends BulkUpdateKilaiCadreFields {
+  cadreId: string;
+}
+
+export interface BulkUpdateKilaiCadresDto {
+  cadreIds?: string[];
+  fields?: BulkUpdateKilaiCadreFields;
+  items?: BulkUpdateKilaiCadreItem[];
+}
+
 export const kilaiApi = {
   getAll: async (locale?: string): Promise<Kilai[]> => {
     const url = locale ? `/api/v1/kilais?lang=${locale}` : '/api/v1/kilais';
@@ -171,6 +189,21 @@ export const kilaiApi = {
   }> => {
     const res = await fetchWithAuth(`/api/v1/kilais/${kilaiId}/secretary-access/${cadreId}`, {
       method: 'DELETE',
+    });
+    return res.json();
+  },
+
+  bulkUpdateCadres: async (
+    kilaiId: string,
+    data: BulkUpdateKilaiCadresDto,
+  ): Promise<{
+    success: boolean;
+    kilaiId: string;
+    updatedCount: number;
+  }> => {
+    const res = await fetchWithAuth(`/api/v1/kilais/${kilaiId}/cadres/bulk-update`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
     });
     return res.json();
   },

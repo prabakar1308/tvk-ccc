@@ -14,7 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { VoiceInput } from "@/components/ui/voice-input";
-import { Search, Eye, Building2, Plus, Edit2, Trash2, Check, ChevronsUpDown, X, Download, Upload, PhoneCall, LayoutGrid, List, MapPin, Store, Users, Layers, ShieldCheck, Sparkles, Loader2, Lock } from "lucide-react";
+import { Search, Eye, Building2, Plus, Edit2, Trash2, Check, ChevronsUpDown, Download, Upload, PhoneCall, LayoutGrid, List, MapPin, Store, Users, Layers, ShieldCheck, Sparkles, Loader2, Lock } from "lucide-react";
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -39,12 +39,13 @@ import {
 import { Label } from "@/components/ui/label";
 import { useKilais, useCreateKilai, useUpdateKilai, useDeleteKilai } from '@/hooks/use-kilais';
 import { useUnions } from '@/hooks/use-unions';
-import { useBooths, useBoothAreas } from '@/hooks/use-booths';
+import { useBoothAreas } from '@/hooks/use-booths';
 import { usePanchayats } from '@/hooks/use-panchayats';
 import { useVillages } from '@/hooks/use-villages';
 import { useSessionStorage } from '@/hooks/use-session-storage';
 import { CreateKilaiDto } from '@/services/api/kilais';
 import { CallConfirmationDialog } from '@/components/shared/call-confirmation-dialog';
+import { BoothMultiSelect } from '@/components/shared/booth-multi-select';
 import { VillageMultiSelect } from '@/components/shared/village-multi-select';
 import { getOrgUnitName, getUnionSlug } from '@/lib/org-unit-translations';
 import { translatePersonNameToTamil } from '@/lib/name-translations';
@@ -95,7 +96,6 @@ export default function KilaisPage() {
   const { data: unions } = useUnions();
   const { data: allPanchayats } = usePanchayats();
   const { data: allVillages } = useVillages();
-  const { data: booths } = useBooths();
   const { data: areas } = useBoothAreas();
 
   const createMutation = useCreateKilai();
@@ -936,78 +936,16 @@ export default function KilaisPage() {
               {/* 4. Linked Booths */}
               <div className="space-y-2 flex flex-col">
                 <Label>{t('linkedBooths')}</Label>
-                <Popover>
-                  <PopoverTrigger className="flex h-auto min-h-9 w-full items-center justify-between rounded-lg border border-input bg-zinc-50/75 px-3 py-1.5 text-base sm:text-sm font-medium shadow-[0_1px_2px_0_rgb(0_0_0/0.03)] transition-[color,background-color,border-color,box-shadow] hover:border-zinc-400 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-primary/15 dark:bg-zinc-900/50 dark:hover:border-zinc-600 outline-none">
-                      <div className="flex flex-wrap gap-1 items-center">
-                        {formData.linkedBooths && formData.linkedBooths.length > 0 ? (
-                          formData.linkedBooths.map((boothId) => {
-                            const booth = booths?.find((b: any) => String(b.id || b._id) === String(boothId));
-                            return (
-                              <div
-                                key={boothId}
-                                className="bg-primary/10 text-primary text-xs rounded-md px-2 py-1 flex items-center gap-1"
-                              >
-                                {booth ? `${booth.boothNo} - ${booth.area || booth.name}` : boothId}
-                                <div
-                                  className="cursor-pointer hover:bg-primary/20 rounded-full p-0.5"
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    setFormData({
-                                      ...formData,
-                                      linkedBooths: formData.linkedBooths?.filter((id) => id !== boothId)
-                                    });
-                                  }}
-                                >
-                                  <X className="h-3 w-3" />
-                                </div>
-                              </div>
-                            );
-                          })
-                        ) : (
-                          <span className="text-muted-foreground">{t('selectBooths')}</span>
-                        )}
-                      </div>
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[300px] sm:w-[375px] p-0" align="start">
-                    <Command>
-                      <CommandInput placeholder={t('searchBooths')} />
-                      <CommandList>
-                        <CommandEmpty>{t('noBoothFound')}</CommandEmpty>
-                        <CommandGroup>
-                          {booths?.map((booth: any) => {
-                            const isSelected = formData.linkedBooths?.includes(String(booth.id || booth._id));
-                            return (
-                              <CommandItem
-                                key={booth.id || booth._id}
-                                value={`${booth.boothNo} ${booth.name}`}
-                                onSelect={() => {
-                                  const id = String(booth.id || booth._id);
-                                  const current = formData.linkedBooths || [];
-                                  setFormData({
-                                    ...formData,
-                                    linkedBooths: isSelected
-                                      ? current.filter((b) => b !== id)
-                                      : [...current, id]
-                                  });
-                                }}
-                              >
-                                <Check
-                                  className={cn(
-                                    "mr-2 h-4 w-4",
-                                    isSelected ? "opacity-100" : "opacity-0"
-                                  )}
-                                />
-                                {booth.boothNo} - {booth.name}
-                              </CommandItem>
-                            );
-                          })}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
+                <BoothMultiSelect
+                  value={formData.linkedBooths || []}
+                  onChange={(val) => setFormData({ ...formData, linkedBooths: val })}
+                  valueField="id"
+                  displayStyle="badges"
+                  creatable={false}
+                  placeholder={t('selectBooths')}
+                  searchPlaceholder={t('searchBooths')}
+                  emptyMessage={t('noBoothFound')}
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="status">{t('status')}</Label>

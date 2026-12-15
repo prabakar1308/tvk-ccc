@@ -67,6 +67,8 @@ export interface CadreRosterTableProps {
   allowReorder?: boolean;
   allowPrintPdf?: boolean;
   allowPrintApplication?: boolean;
+  showToolbarApplicationButton?: boolean;
+  toolbarActionsAfterPrint?: React.ReactNode;
   onView?: (cadre: any) => void;
   onEdit?: (e: React.MouseEvent, cadre: any) => void;
   onDelete?: (e: React.MouseEvent, id: string) => void;
@@ -92,6 +94,8 @@ export function CadreRosterTable({
   allowReorder = true,
   allowPrintPdf = true,
   allowPrintApplication = true,
+  showToolbarApplicationButton = true,
+  toolbarActionsAfterPrint,
   onView,
   onEdit,
   onDelete,
@@ -451,8 +455,10 @@ export function CadreRosterTable({
             </Button>
           )}
 
+          {toolbarActionsAfterPrint}
+
           {/* Batch Kilai Application Forms (2026) Button */}
-          {allowPrintApplication && !isUnion && (
+          {allowPrintApplication && showToolbarApplicationButton && !isUnion && (
             <Button
               type="button"
               variant="outline"
