@@ -136,7 +136,7 @@ export class VillagesService {
                 },
                 villagesRel: true,
                 cadres: {
-                  orderBy: { createdAt: 'asc' },
+                  orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
                 },
                 _count: {
                   select: {
@@ -154,7 +154,7 @@ export class VillagesService {
               orderBy: { boothNo: 'asc' },
             },
             cadres: {
-              orderBy: { createdAt: 'asc' },
+              orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
             },
             _count: {
               select: {

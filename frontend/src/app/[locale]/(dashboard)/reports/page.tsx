@@ -421,6 +421,7 @@ export default function ReportsPage() {
             >
               <BoothOverviewSection
                 data={analyticsData?.boothOverview}
+                level={analyticsData?.level}
                 isLoading={analyticsLoading}
                 isCollapsed={isExplorerCollapsed}
               />

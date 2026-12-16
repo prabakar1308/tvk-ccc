@@ -418,8 +418,19 @@ export function HierarchyExplorer({
                                                             {locale === 'ta' && village.nameTa ? village.nameTa : village.name}
                                                           </span>
                                                         </div>
-                                                        <span className="text-[11px] text-muted-foreground/75 font-semibold tabular-nums">
-                                                          {village.boothsCount || 1}b
+                                                        <span
+                                                          className={`text-[11px] font-semibold tabular-nums ${
+                                                            (village.kilaisCount ?? 0) > 0
+                                                              ? 'text-blue-600 dark:text-blue-400'
+                                                              : 'text-muted-foreground/60'
+                                                          }`}
+                                                          title={
+                                                            locale === 'ta'
+                                                              ? `${village.kilaisCount ?? 0} கிளைகள்`
+                                                              : `${village.kilaisCount ?? 0} Kilai`
+                                                          }
+                                                        >
+                                                          {village.kilaisCount ?? 0}
                                                         </span>
                                                       </div>
                                                     );

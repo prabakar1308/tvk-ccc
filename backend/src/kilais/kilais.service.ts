@@ -8,6 +8,7 @@ import {
   BulkUpdateKilaiCadresDto,
 } from './dto/bulk-update-kilai-cadres.dto';
 import { translateAreaToEnglish, translateAreaToTamil } from '../i18n/area-translations';
+import { compareCadrePositionAndTieBreaker } from '../cadre/cadre.service';
 import * as bcrypt from 'bcrypt';
 
 @Injectable()
@@ -452,7 +453,7 @@ export class KilaisService {
             },
           },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       }),
       kilai.unionId
         ? this.prisma.cadre.findMany({
@@ -461,7 +462,7 @@ export class KilaisService {
               level: 'UNION',
             },
             include: { officeBearerRoles: true },
-            orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
+            orderBy: [{ position: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
           })
         : Promise.resolve([]),
     ]);
@@ -550,12 +551,8 @@ export class KilaisService {
         return rankA - rankB;
       }
 
-      // If roles are identical, sort by position!
-      const posA = a.position && a.position > 0 ? a.position : 9999;
-      const posB = b.position && b.position > 0 ? b.position : 9999;
-      if (posA !== posB) return posA - posB;
-
-      return 0;
+      // If roles are identical, sort by position and deterministic tie-breaker!
+      return compareCadrePositionAndTieBreaker(a, b);
     });
 
     return {

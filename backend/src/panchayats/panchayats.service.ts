@@ -95,7 +95,7 @@ export class PanchayatsService {
                   orderBy: { boothNo: 'asc' },
                 },
                 cadres: {
-                  orderBy: { createdAt: 'asc' },
+                  orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
                 },
                 _count: {
                   select: {
@@ -248,7 +248,7 @@ export class PanchayatsService {
                     orderBy: { boothNo: 'asc' },
                   },
                   cadres: {
-                    orderBy: { createdAt: 'asc' },
+                    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
                   },
                   _count: {
                     select: {
@@ -289,7 +289,7 @@ export class PanchayatsService {
               },
               villagesRel: true,
               cadres: {
-                orderBy: { createdAt: 'asc' },
+                orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
               },
               _count: {
                 select: {

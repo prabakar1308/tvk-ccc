@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { translateAreaToTamil, getMasterAreas } from '../i18n/area-translations';
 import { translatePersonNameToTamil } from '../i18n/name-translations';
 import { translateOrgUnitNameToTamil, translateOrgUnitNameToEnglish } from '../i18n/org-unit-translations';
+import { compareCadrePositionAndTieBreaker } from '../cadre/cadre.service';
 
 @Injectable()
 export class UnionsService {
@@ -246,6 +247,7 @@ export class UnionsService {
         district: true,
         union: true,
       },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
     });
 
     const LEVEL_WEIGHTS: Record<string, number> = {
@@ -316,12 +318,8 @@ export class UnionsService {
         return rankA - rankB;
       }
 
-      // If roles are identical, sort by position!
-      const posA = a.position && a.position > 0 ? a.position : 9999;
-      const posB = b.position && b.position > 0 ? b.position : 9999;
-      if (posA !== posB) return posA - posB;
-
-      return 0;
+      // If roles are identical, sort by position and deterministic tie-breaker!
+      return compareCadrePositionAndTieBreaker(a, b);
     });
 
     return {

@@ -553,8 +553,8 @@ export function OrgHierarchyFlow({
                 isVillageSelected ? 'border-white/20 text-white/90' : 'border-violet-200/60 text-violet-900 dark:text-violet-300'
               }`}
             >
-              <span>{v.kilaisCount || 1} {locale === 'ta' ? 'கிளை' : 'Kilai'}</span>
-              <span>{v.boothsCount || 1} {locale === 'ta' ? 'பூத்' : 'Booths'}</span>
+              <span>{v.kilaisCount ?? 0} {locale === 'ta' ? 'கிளை' : 'Kilai'}</span>
+              <span>{v.boothsCount ?? 0} {locale === 'ta' ? 'பூத்' : 'Booths'}</span>
             </div>
           </div>
         );
@@ -905,6 +905,7 @@ export function OrgHierarchyFlow({
         {/* 2.3 Booth Overview Section: Agent Coverage & Last Election Results Comparison */}
         <BoothOverviewSection
           data={analyticsData?.boothOverview}
+          level={analyticsData?.level}
           isLoading={analyticsLoading}
           isCollapsed={true}
         />

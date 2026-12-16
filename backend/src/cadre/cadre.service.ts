@@ -86,6 +86,26 @@ export function getRoleRank(rawRole?: string | null): number {
   return 99;
 }
 
+/**
+ * Compares two cadres of the same rank by sequential position, falling back to
+ * a deterministic (createdAt desc, id asc) tie-breaker so updating unrelated
+ * fields never shifts a cadre's display position due to DB heap reordering.
+ */
+export function compareCadrePositionAndTieBreaker(
+  a: { position?: number | null; createdAt?: Date | string | null; id?: string | null },
+  b: { position?: number | null; createdAt?: Date | string | null; id?: string | null },
+): number {
+  const posA = a.position && a.position > 0 ? a.position : 9999;
+  const posB = b.position && b.position > 0 ? b.position : 9999;
+  if (posA !== posB) return posA - posB;
+
+  const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+  const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+  if (timeA !== timeB) return timeB - timeA;
+
+  return String(a.id || '').localeCompare(String(b.id || ''));
+}
+
 @Injectable()
 export class CadreService {
   constructor(
@@ -562,6 +582,7 @@ export class CadreService {
     }
 
     const bilingualCache = new Map<string, { name: string; translations: any }>();
+    const baseTimestamp = Date.now();
     for (let i = 0; i < sanitizedPayloads.length; i++) {
       const p = sanitizedPayloads[i];
       const rawPayload = payloads[i] || {};
@@ -575,6 +596,10 @@ export class CadreService {
       }
       p.name = resolved.name;
       p.translations = resolved.translations;
+      // Stagger createdAt by 1ms per row so bulk imports preserve spreadsheet order under desc sort
+      if (p.createdAt === undefined) {
+        p.createdAt = new Date(baseTimestamp - i);
+      }
     }
 
     const result = await this.prisma.cadre.createMany({
@@ -683,7 +708,7 @@ export class CadreService {
         homeKilai: true,
         district: true,
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
     });
 
     const LEVEL_WEIGHTS: Record<string, number> = {
@@ -714,12 +739,8 @@ export class CadreService {
         return roleA - roleB;
       }
 
-      // If roles are identical, sort by sequential position!
-      const posA = a.position && a.position > 0 ? a.position : 9999;
-      const posB = b.position && b.position > 0 ? b.position : 9999;
-      if (posA !== posB) return posA - posB;
-
-      return 0;
+      // If roles are identical, sort by sequential position and deterministic tie-breaker!
+      return compareCadrePositionAndTieBreaker(a, b);
     });
   }
 

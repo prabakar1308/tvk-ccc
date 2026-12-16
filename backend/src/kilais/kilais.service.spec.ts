@@ -150,3 +150,141 @@ describe('KilaisService - bulkUpdateCadres', () => {
     ).rejects.toThrow(BadRequestException);
   });
 });
+
+describe('KilaisService - findOne EC member ordering stability', () => {
+  let service: KilaisService;
+  let mockPrisma: any;
+  let mockI18n: any;
+
+  const kilaiId = '048221f0-f0fa-41db-b7e1-bcba05e37c93';
+
+  beforeEach(() => {
+    mockPrisma = {
+      kilai: {
+        findUnique: jest.fn(),
+      },
+      cadre: {
+        findMany: jest.fn(),
+      },
+    };
+    mockI18n = {
+      translate: jest.fn(),
+    };
+    service = new KilaisService(mockPrisma, mockI18n);
+  });
+
+  it('uses deterministic orderBy and keeps EC members in stable order regardless of DB heap order', async () => {
+    mockPrisma.kilai.findUnique.mockResolvedValue({
+      id: kilaiId,
+      name: 'Test Kilai',
+      unionId: null,
+      union: null,
+    });
+
+    const sharedCreatedAt = new Date('2026-11-18T10:00:00.000Z');
+    // Simulate PostgreSQL MVCC returning an updated EC member (ec-a) at the end of the array
+    mockPrisma.cadre.findMany.mockResolvedValue([
+      {
+        id: 'ec-b',
+        level: 'KILAI',
+        role: 'Executive Committee Member',
+        position: 0,
+        createdAt: sharedCreatedAt,
+        officeBearerRoles: [],
+      },
+      {
+        id: 'sec-1',
+        level: 'KILAI',
+        role: 'Secretary',
+        position: 0,
+        createdAt: sharedCreatedAt,
+        officeBearerRoles: [],
+      },
+      {
+        id: 'ec-c',
+        level: 'KILAI',
+        role: 'Executive Committee Member',
+        position: 0,
+        createdAt: sharedCreatedAt,
+        officeBearerRoles: [],
+      },
+      {
+        id: 'ec-a',
+        level: 'KILAI',
+        role: 'Executive Committee Member',
+        position: 0,
+        createdAt: sharedCreatedAt,
+        officeBearerRoles: [],
+      },
+    ]);
+
+    const res = await service.findOne(kilaiId);
+
+    expect(mockPrisma.cadre.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      }),
+    );
+    expect(res.kilaiCadres.map((c: any) => c.id)).toEqual([
+      'sec-1',
+      'ec-a',
+      'ec-b',
+      'ec-c',
+    ]);
+  });
+
+  it('orders positioned EC members by position first, then unpositioned ones deterministically', async () => {
+    mockPrisma.kilai.findUnique.mockResolvedValue({
+      id: kilaiId,
+      name: 'Test Kilai',
+      unionId: null,
+      union: null,
+    });
+
+    const older = new Date('2026-11-18T09:00:00.000Z');
+    const newer = new Date('2026-11-18T10:00:00.000Z');
+    mockPrisma.cadre.findMany.mockResolvedValue([
+      {
+        id: 'ec-unpos-old',
+        level: 'KILAI',
+        role: 'Executive Committee Member',
+        position: 0,
+        createdAt: older,
+        officeBearerRoles: [],
+      },
+      {
+        id: 'ec-pos-2',
+        level: 'KILAI',
+        role: 'Executive Committee Member',
+        position: 2,
+        createdAt: older,
+        officeBearerRoles: [],
+      },
+      {
+        id: 'ec-unpos-new',
+        level: 'KILAI',
+        role: 'Executive Committee Member',
+        position: 0,
+        createdAt: newer,
+        officeBearerRoles: [],
+      },
+      {
+        id: 'ec-pos-1',
+        level: 'KILAI',
+        role: 'Executive Committee Member',
+        position: 1,
+        createdAt: newer,
+        officeBearerRoles: [],
+      },
+    ]);
+
+    const res = await service.findOne(kilaiId);
+
+    expect(res.kilaiCadres.map((c: any) => c.id)).toEqual([
+      'ec-pos-1',
+      'ec-pos-2',
+      'ec-unpos-new',
+      'ec-unpos-old',
+    ]);
+  });
+});

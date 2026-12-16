@@ -158,7 +158,7 @@ export function KpiMetricsRow({
                 </div>
               </div>
 
-              {c.id === 'voters' && c.breakdown ? (
+              {(c.id === 'voters' || c.id === 'administrators') && c.breakdown ? (
                 <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-border/40 text-[11px] font-semibold">
                   {isLoading ? (
                     <div className="h-4 w-full bg-muted/50 animate-pulse rounded" />
@@ -172,10 +172,12 @@ export function KpiMetricsRow({
                         <span className="opacity-75">{locale === 'ta' ? 'பெண்' : 'F'}:</span>
                         <span className="tabular-nums">{c.breakdown.female.toLocaleString()}</span>
                       </span>
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300">
-                        <span className="opacity-75">{locale === 'ta' ? 'மற்' : '3rd'}:</span>
-                        <span className="tabular-nums">{c.breakdown.thirdGender.toLocaleString()}</span>
-                      </span>
+                      {(c.id === 'voters' || c.breakdown.thirdGender > 0) && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300">
+                          <span className="opacity-75">{locale === 'ta' ? 'மற்' : '3rd'}:</span>
+                          <span className="tabular-nums">{c.breakdown.thirdGender.toLocaleString()}</span>
+                        </span>
+                      )}
                     </>
                   )}
                 </div>

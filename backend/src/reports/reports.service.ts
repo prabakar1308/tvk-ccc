@@ -84,11 +84,24 @@ export class ReportsService {
                 villages: {
                   orderBy: { name: 'asc' },
                   include: {
+                    kilais: {
+                      select: { id: true },
+                    },
                     _count: {
                       select: {
                         kilais: true,
                         booths: true,
                       },
+                    },
+                  },
+                },
+                kilais: {
+                  select: {
+                    id: true,
+                    name: true,
+                    villages: true,
+                    villagesRel: {
+                      select: { id: true },
                     },
                   },
                 },
@@ -166,13 +179,40 @@ export class ReportsService {
         villagesCount: p.villages.length,
         kilaisCount: p._count.kilais,
         boothsCount: p._count.booths,
-        villages: p.villages.map((v: any) => ({
-          id: v.id,
-          name: v.name,
-          nameTa: v.nameTa || translateOrgUnitNameToTamil(v.name),
-          kilaisCount: v._count.kilais,
-          boothsCount: v._count.booths,
-        })),
+        villages: p.villages.map((v: any) => {
+          const matchedKilaiIds = new Set<string>(
+            (v.kilais || []).map((k: any) => k.id),
+          );
+          const vNameLow = (v.name || '').trim().toLowerCase();
+          const vNameTa = (v.nameTa || '').trim();
+
+          for (const k of p.kilais || []) {
+            if (matchedKilaiIds.has(k.id)) continue;
+            const matchesRel = (k.villagesRel || []).some(
+              (vr: any) => vr.id === v.id,
+            );
+            const matchesLegacy = (k.villages || []).some(
+              (vn: string) =>
+                vn.trim().toLowerCase() === vNameLow ||
+                (vNameTa && vn.trim() === vNameTa),
+            );
+            const matchesExactName =
+              (k.name || '').trim().toLowerCase() === vNameLow ||
+              (vNameTa && (k.name || '').trim() === vNameTa);
+
+            if (matchesRel || matchesLegacy || matchesExactName) {
+              matchedKilaiIds.add(k.id);
+            }
+          }
+
+          return {
+            id: v.id,
+            name: v.name,
+            nameTa: v.nameTa || translateOrgUnitNameToTamil(v.name),
+            kilaisCount: matchedKilaiIds.size,
+            boothsCount: v._count.booths,
+          };
+        }),
       })),
     };
   }
@@ -254,12 +294,30 @@ export class ReportsService {
     const villageWhere: any = {};
 
     if (level === 'village' && currentVillage) {
+      const villageNameVariants = [
+        currentVillage.name,
+        ...(currentVillage.nameTa ? [currentVillage.nameTa] : []),
+      ].filter(Boolean);
       cadreWhere.OR = [
         { homeKilai: { villagesRel: { some: { id: currentVillage.id } } } },
         { village: { equals: currentVillage.name, mode: 'insensitive' } },
       ];
       boothWhere.villages = { some: { id: currentVillage.id } };
-      kilaiWhere.villagesRel = { some: { id: currentVillage.id } };
+      kilaiWhere.OR = [
+        { villagesRel: { some: { id: currentVillage.id } } },
+        ...(currentVillage.panchayatId
+          ? [
+              {
+                panchayatId: currentVillage.panchayatId,
+                villages: { hasSome: villageNameVariants },
+              },
+              {
+                panchayatId: currentVillage.panchayatId,
+                name: { equals: currentVillage.name, mode: 'insensitive' },
+              },
+            ]
+          : []),
+      ];
     } else if (level === 'panchayat' && currentPanchayat) {
       cadreWhere.OR = [
         { homeKilai: { panchayatId: currentPanchayat.id } },
@@ -320,6 +378,7 @@ export class ReportsService {
       wingsList,
       cadreWingsGrouped,
       generalCadresCount,
+      cadreGenderGrouped,
     ] = await Promise.all([
       level === 'district'
         ? this.prisma.union.count()
@@ -369,6 +428,11 @@ export class ReportsService {
       this.prisma.cadre.count({
         where: { ...cadreWhere, wingId: null },
       }),
+      this.prisma.cadre.groupBy({
+        by: ['gender'],
+        where: cadreWhere,
+        _count: { id: true },
+      }),
     ]);
 
     // 4. Compute KPIs per level
@@ -383,15 +447,41 @@ export class ReportsService {
       thirdGender: totalVotersAggregate._sum.thirdGenderCount || 0,
     };
 
+    let adminMaleCount = 0;
+    let adminFemaleCount = 0;
+    let adminThirdGenderCount = 0;
+    for (const g of cadreGenderGrouped) {
+      const val = (g.gender || 'Male').trim().toLowerCase();
+      if (val === 'female' || val === 'பெண்' || val === 'f') {
+        adminFemaleCount += g._count.id;
+      } else if (
+        val === '3rd gender' ||
+        val === 'third gender' ||
+        val === 'மூன்றாம் பாலினம்' ||
+        val === 'transgender' ||
+        val === 'other'
+      ) {
+        adminThirdGenderCount += g._count.id;
+      } else {
+        adminMaleCount += g._count.id;
+      }
+    }
+    const adminBreakdown = {
+      male: adminMaleCount,
+      female: adminFemaleCount,
+      thirdGender: adminThirdGenderCount,
+    };
+    const activeWingsCount = cadreWingsGrouped.filter((cg) => cg.wingId !== null).length;
+
     if (level === 'district') {
       kpis.push(
         { id: 'unions', label: 'Total Unions', labelTa: 'மொத்த ஒன்றியங்கள்', value: totalUnionsCount, deltaText: scopeTitle, icon: 'Building2', color: 'text-primary' },
         { id: 'panchayats', label: 'Total Panchayats', labelTa: 'மொத்த ஊராட்சிகள்', value: totalPanchayatsCount, deltaText: 'District Panchayats', icon: 'Landmark', color: 'text-teal-600' },
         { id: 'villages', label: 'Total Villages', labelTa: 'மொத்த கிராமங்கள்', value: totalVillagesCount, deltaText: 'District Villages', icon: 'MapPin', color: 'text-violet-600' },
         { id: 'kilais', label: 'Total Kilai', labelTa: 'மொத்த கிளைகள்', value: effectiveTotalKilais, deltaText: 'District Kilais', icon: 'GitBranch', color: 'text-blue-600' },
-        { id: 'administrators', label: 'Total Administrators', labelTa: 'நிர்வாகிகள்', value: effectiveTotalCadres, deltaText: 'District Cadres', icon: 'Users', color: 'text-amber-600' },
+        { id: 'administrators', label: 'Total Administrators', labelTa: 'நிர்வாகிகள்', value: effectiveTotalCadres, deltaText: 'District Cadres', icon: 'Users', color: 'text-amber-600', breakdown: adminBreakdown },
         { id: 'booths', label: 'Total Booths', labelTa: 'வாக்குச்சாவடிகள்', value: effectiveTotalBooths, deltaText: `${constituencyCode} Booths`, icon: 'MapPin', color: 'text-purple-600' },
-        { id: 'wings', label: 'Active Wings', labelTa: 'செயல்பாட்டு அணிகள்', value: cadreWingsGrouped.length || wingsList.length || 8, deltaText: `${cadreWingsGrouped.length || wingsList.length || 8} wings active`, icon: 'Layers', color: 'text-emerald-600' },
+        { id: 'wings', label: 'Active Wings', labelTa: 'செயல்பாட்டு அணிகள்', value: activeWingsCount, deltaText: `${activeWingsCount} ${activeWingsCount === 1 ? 'wing' : 'wings'} active`, icon: 'Layers', color: 'text-emerald-600' },
         { id: 'voters', label: 'Total Voters', labelTa: 'மொத்த வாக்காளர்கள்', value: effectiveTotalVoters, deltaText: 'District voters', icon: 'Users', color: 'text-teal-600', breakdown: voterBreakdown },
       );
     } else if (level === 'block') {
@@ -400,9 +490,9 @@ export class ReportsService {
         { id: 'panchayats', label: 'Total Panchayats', labelTa: 'ஊராட்சிகள்', value: totalPanchayatsCount, deltaText: 'In this block', icon: 'Landmark', color: 'text-teal-600' },
         { id: 'villages', label: 'Total Villages', labelTa: 'கிராமங்கள்', value: totalVillagesCount, deltaText: 'In this block', icon: 'MapPin', color: 'text-violet-600' },
         { id: 'kilais', label: 'Total Kilai', labelTa: 'மொத்த கிளைகள்', value: effectiveTotalKilais, deltaText: 'Block Kilais', icon: 'GitBranch', color: 'text-blue-600' },
-        { id: 'administrators', label: 'Total Administrators', labelTa: 'நிர்வாகிகள்', value: effectiveTotalCadres, deltaText: 'In this block', icon: 'Users', color: 'text-amber-600' },
+        { id: 'administrators', label: 'Total Administrators', labelTa: 'நிர்வாகிகள்', value: effectiveTotalCadres, deltaText: 'In this block', icon: 'Users', color: 'text-amber-600', breakdown: adminBreakdown },
         { id: 'booths', label: 'Total Booths', labelTa: 'வாக்குச்சாவடிகள்', value: effectiveTotalBooths, deltaText: 'In this block', icon: 'MapPin', color: 'text-purple-600' },
-        { id: 'wings', label: 'Active Wings', labelTa: 'செயல்பாட்டு அணிகள்', value: cadreWingsGrouped.length || 8, deltaText: `${cadreWingsGrouped.length} wings active`, icon: 'Layers', color: 'text-emerald-600' },
+        { id: 'wings', label: 'Active Wings', labelTa: 'செயல்பாட்டு அணிகள்', value: activeWingsCount, deltaText: `${activeWingsCount} ${activeWingsCount === 1 ? 'wing' : 'wings'} active`, icon: 'Layers', color: 'text-emerald-600' },
         { id: 'voters', label: 'Total Voters', labelTa: 'மொத்த வாக்காளர்கள்', value: effectiveTotalVoters, deltaText: 'In this block', icon: 'Users', color: 'text-teal-600', breakdown: voterBreakdown },
       );
     } else if (level === 'union') {
@@ -410,16 +500,16 @@ export class ReportsService {
         { id: 'panchayats', label: 'Total Panchayats', labelTa: 'ஊராட்சிகள்', value: totalPanchayatsCount, deltaText: 'In this union', icon: 'Landmark', color: 'text-teal-600' },
         { id: 'villages', label: 'Total Villages', labelTa: 'கிராமங்கள்', value: totalVillagesCount, deltaText: 'In this union', icon: 'MapPin', color: 'text-violet-600' },
         { id: 'kilais', label: 'Total Kilai', labelTa: 'மொத்த கிளைகள்', value: effectiveTotalKilais, deltaText: 'Union Kilais', icon: 'GitBranch', color: 'text-blue-600' },
-        { id: 'administrators', label: 'Total Administrators', labelTa: 'நிர்வாகிகள்', value: effectiveTotalCadres, deltaText: 'In this union', icon: 'Users', color: 'text-amber-600' },
+        { id: 'administrators', label: 'Total Administrators', labelTa: 'நிர்வாகிகள்', value: effectiveTotalCadres, deltaText: 'In this union', icon: 'Users', color: 'text-amber-600', breakdown: adminBreakdown },
         { id: 'booths', label: 'Total Booths', labelTa: 'வாக்குச்சாவடிகள்', value: effectiveTotalBooths, deltaText: 'In this union', icon: 'MapPin', color: 'text-purple-600' },
-        { id: 'wings', label: 'Active Wings', labelTa: 'செயல்பாட்டு அணிகள்', value: cadreWingsGrouped.length || 8, deltaText: `${cadreWingsGrouped.length} wings active`, icon: 'Layers', color: 'text-emerald-600' },
+        { id: 'wings', label: 'Active Wings', labelTa: 'செயல்பாட்டு அணிகள்', value: activeWingsCount, deltaText: `${activeWingsCount} ${activeWingsCount === 1 ? 'wing' : 'wings'} active`, icon: 'Layers', color: 'text-emerald-600' },
         { id: 'voters', label: 'Total Voters', labelTa: 'மொத்த வாக்காளர்கள்', value: effectiveTotalVoters, deltaText: 'In this union', icon: 'Users', color: 'text-teal-600', breakdown: voterBreakdown },
       );
     } else if (level === 'panchayat') {
       kpis.push(
         { id: 'villages', label: 'Total Villages', labelTa: 'கிராமங்கள்', value: totalVillagesCount, deltaText: 'In this panchayat', icon: 'MapPin', color: 'text-violet-600' },
         { id: 'kilais', label: 'Total Kilai', labelTa: 'மொத்த கிளைகள்', value: effectiveTotalKilais, deltaText: 'Panchayat Kilais', icon: 'GitBranch', color: 'text-blue-600' },
-        { id: 'administrators', label: 'Administrators', labelTa: 'நிர்வாகிகள்', value: effectiveTotalCadres, deltaText: 'Panchayat level', icon: 'Users', color: 'text-amber-600' },
+        { id: 'administrators', label: 'Administrators', labelTa: 'நிர்வாகிகள்', value: effectiveTotalCadres, deltaText: 'Panchayat level', icon: 'Users', color: 'text-amber-600', breakdown: adminBreakdown },
         { id: 'booths', label: 'Total Booths', labelTa: 'வாக்குச்சாவடிகள்', value: effectiveTotalBooths, deltaText: 'In this panchayat', icon: 'Building2', color: 'text-purple-600' },
         { id: 'voters', label: 'Total Voters', labelTa: 'வாக்காளர்கள்', value: effectiveTotalVoters, deltaText: 'Panchayat voters', icon: 'Users', color: 'text-emerald-600', breakdown: voterBreakdown },
       );
@@ -427,7 +517,7 @@ export class ReportsService {
       // Village level
       kpis.push(
         { id: 'kilais', label: 'Total Kilai', labelTa: 'மொத்த கிளைகள்', value: effectiveTotalKilais, deltaText: 'Village kilais', icon: 'GitBranch', color: 'text-primary' },
-        { id: 'administrators', label: 'Administrators', labelTa: 'நிர்வாகிகள்', value: effectiveTotalCadres, deltaText: 'Village level', icon: 'Users', color: 'text-amber-600' },
+        { id: 'administrators', label: 'Administrators', labelTa: 'நிர்வாகிகள்', value: effectiveTotalCadres, deltaText: 'Village level', icon: 'Users', color: 'text-amber-600', breakdown: adminBreakdown },
         { id: 'booths', label: 'Total Booths', labelTa: 'வாக்குச்சாவடிகள்', value: effectiveTotalBooths, deltaText: 'In village', icon: 'MapPin', color: 'text-purple-600' },
         { id: 'voters', label: 'Total Voters', labelTa: 'வாக்காளர்கள்', value: effectiveTotalVoters, deltaText: 'Village voters', icon: 'Users', color: 'text-emerald-600', breakdown: voterBreakdown },
       );
@@ -633,8 +723,44 @@ export class ReportsService {
     const unassignedPercentage = Math.max(0, 100 - coveredPercentage - partialPercentage);
 
     // 8. Booth Overview: Last Election Results (TVK vs DMK vs AIADMK)
-    const activeElectionYear = filter.electionYear || '2026';
-    const [electionAgg, sampleElection] = await Promise.all([
+    const requestedElectionYear = filter.electionYear;
+    let activeElectionYear = requestedElectionYear || '2026';
+
+    // Resolve default election year consistently across all hierarchy levels
+    // so sub-scopes (block/union/panchayat) never fall back to a different year than district.
+    if (!requestedElectionYear) {
+      const [totalBoothsGlobal, electionYearGroups] = await Promise.all([
+        this.prisma.booth.count(),
+        this.prisma.boothElectionResult.groupBy({
+          by: ['electionYear'],
+          _count: { id: true },
+          orderBy: { electionYear: 'desc' },
+        }),
+      ]);
+
+      if (electionYearGroups.length > 0) {
+        const maxCount = Math.max(
+          ...electionYearGroups.map((g) => g._count.id),
+        );
+        const coverageThreshold = Math.max(
+          Math.floor(totalBoothsGlobal * 0.5),
+          Math.floor(maxCount * 0.5),
+          1,
+        );
+        const bestLatest = electionYearGroups.find(
+          (g) => g._count.id >= coverageThreshold,
+        );
+        const highestCoverage = [...electionYearGroups].sort(
+          (a, b) =>
+            b._count.id - a._count.id ||
+            b.electionYear.localeCompare(a.electionYear),
+        )[0];
+
+        activeElectionYear = (bestLatest || highestCoverage).electionYear;
+      }
+    }
+
+    const [electionAgg, sampleElection, rawTopBoothResults, rawVillageBooths] = await Promise.all([
       this.prisma.boothElectionResult.aggregate({
         where: { booth: boothWhere, electionYear: activeElectionYear },
         _sum: {
@@ -648,6 +774,61 @@ export class ReportsService {
         where: { booth: boothWhere, electionYear: activeElectionYear },
         orderBy: { electionYear: 'desc' },
       }),
+      level !== 'village'
+        ? this.prisma.boothElectionResult.findMany({
+            where: { booth: boothWhere, electionYear: activeElectionYear },
+            orderBy: [
+              { tvkVotes: 'desc' },
+              { totalVotesPolled: 'desc' },
+              { booth: { boothNo: 'asc' } },
+            ],
+            include: {
+              booth: {
+                select: {
+                  id: true,
+                  boothNo: true,
+                  name: true,
+                  translations: true,
+                  area: true,
+                  totalCount: true,
+                  union: { select: { id: true, name: true } },
+                  panchayatRel: { select: { id: true, name: true, nameTa: true } },
+                  villages: { select: { id: true, name: true, nameTa: true } },
+                  _count: {
+                    select: {
+                      agents: true,
+                      agentAssignments: true,
+                    },
+                  },
+                },
+              },
+            },
+          })
+        : Promise.resolve([]),
+      level === 'village'
+        ? this.prisma.booth.findMany({
+            where: boothWhere,
+            orderBy: { boothNo: 'asc' },
+            include: {
+              panchayatRel: { select: { id: true, name: true, nameTa: true } },
+              kilais: { select: { id: true, name: true } },
+              agents: { select: { id: true, name: true } },
+              agentAssignments: {
+                select: {
+                  id: true,
+                  role: true,
+                  cadre: { select: { id: true, name: true } },
+                  boothAgent: { select: { id: true, name: true } },
+                },
+              },
+              electionResults: {
+                where: { electionYear: activeElectionYear },
+                orderBy: { tvkVotes: 'desc' },
+                take: 1,
+              },
+            },
+          })
+        : Promise.resolve([]),
     ]);
 
     let totalVotesPolled = electionAgg._sum.totalVotesPolled || 0;
@@ -673,6 +854,219 @@ export class ReportsService {
     const margin = Math.abs(tvkVotes - topParty1Votes);
     const isTVKLead = tvkVotes >= topParty1Votes;
     const winnerPartyName = isTVKLead ? 'TVK' : topParty1Name;
+
+    type TopBoothRecord = {
+      id: string;
+      boothNo: string;
+      name: string;
+      nameTa: string;
+      area: string | null;
+      unionName: string | null;
+      unionNameTa: string | null;
+      panchayatName: string | null;
+      panchayatNameTa: string | null;
+      villageNames: string[];
+      villageNamesTa: string[];
+      totalVoters: number;
+      agentsCount: number;
+      totalVotesPolled: number;
+      tvkVotes: number;
+      tvkPercentage: number;
+      topParty1Name: string;
+      topParty1Votes: number;
+      topParty2Name: string;
+      topParty2Votes: number;
+      winnerPartyName: string;
+      margin: number;
+      isTVKLead: boolean;
+    };
+
+    const allScopedBoothResults: TopBoothRecord[] = [];
+
+    if (level !== 'village') {
+      const seenBoothIds = new Set<string>();
+      for (const r of rawTopBoothResults) {
+        if (!r.booth || seenBoothIds.has(r.booth.id)) continue;
+        seenBoothIds.add(r.booth.id);
+
+        const trans = (r.booth.translations as any) || {};
+        const totalPolled = r.totalVotesPolled || 0;
+        const rTvkVotes = r.tvkVotes || 0;
+        const rParty1Votes = r.topParty1Votes || 0;
+        const rParty2Votes = r.topParty2Votes || 0;
+        const rParty1Name = r.topParty1Name || 'DMK';
+        const rParty2Name = r.topParty2Name || 'AIADMK';
+        const rTvkPct =
+          r.tvkPercentage > 0
+            ? Math.round(r.tvkPercentage * 10) / 10
+            : totalPolled > 0
+            ? Math.round((rTvkVotes / totalPolled) * 1000) / 10
+            : 0;
+        const rIsTVKLead = rTvkVotes >= rParty1Votes && rTvkVotes >= rParty2Votes;
+        const maxOpponentVotes = Math.max(rParty1Votes, rParty2Votes);
+        const rMargin = Math.abs(rTvkVotes - maxOpponentVotes);
+        const rWinner =
+          r.winnerPartyName ||
+          (rIsTVKLead
+            ? 'TVK'
+            : rParty1Votes >= rParty2Votes
+            ? rParty1Name
+            : rParty2Name);
+
+        allScopedBoothResults.push({
+          id: r.booth.id,
+          boothNo: r.booth.boothNo,
+          name: r.booth.name,
+          nameTa: trans?.ta?.name || r.booth.name,
+          area: r.booth.area || null,
+          unionName: r.booth.union?.name || null,
+          unionNameTa: r.booth.union?.name
+            ? translateOrgUnitNameToTamil(r.booth.union.name)
+            : null,
+          panchayatName: r.booth.panchayatRel?.name || null,
+          panchayatNameTa:
+            r.booth.panchayatRel?.nameTa ||
+            (r.booth.panchayatRel?.name
+              ? translateOrgUnitNameToTamil(r.booth.panchayatRel.name)
+              : null),
+          villageNames: (r.booth.villages || []).map((v) => v.name),
+          villageNamesTa: (r.booth.villages || []).map(
+            (v) => v.nameTa || translateOrgUnitNameToTamil(v.name),
+          ),
+          totalVoters: r.booth.totalCount || 0,
+          agentsCount:
+            (r.booth._count?.agentAssignments || 0) +
+            (r.booth._count?.agents || 0),
+          totalVotesPolled: totalPolled,
+          tvkVotes: rTvkVotes,
+          tvkPercentage: rTvkPct,
+          topParty1Name: rParty1Name,
+          topParty1Votes: rParty1Votes,
+          topParty2Name: rParty2Name,
+          topParty2Votes: rParty2Votes,
+          winnerPartyName: rWinner,
+          margin: rMargin,
+          isTVKLead: rIsTVKLead,
+        });
+      }
+    }
+
+    const topBoothsByPercentage = [...allScopedBoothResults]
+      .sort(
+        (a, b) =>
+          b.tvkPercentage - a.tvkPercentage ||
+          b.tvkVotes - a.tvkVotes ||
+          b.totalVotesPolled - a.totalVotesPolled ||
+          a.boothNo.localeCompare(b.boothNo, undefined, { numeric: true }),
+      )
+      .slice(0, 5);
+
+    const topBoothsByVotes = [...allScopedBoothResults]
+      .sort(
+        (a, b) =>
+          b.tvkVotes - a.tvkVotes ||
+          b.tvkPercentage - a.tvkPercentage ||
+          b.totalVotesPolled - a.totalVotesPolled ||
+          a.boothNo.localeCompare(b.boothNo, undefined, { numeric: true }),
+      )
+      .slice(0, 5);
+
+    const topBooths = topBoothsByPercentage;
+
+    const villageBooths =
+      level === 'village'
+        ? rawVillageBooths.map((b) => {
+            const trans = (b.translations as any) || {};
+            const er = b.electionResults?.[0] || null;
+            const agentNamesMap = new Map<
+              string,
+              { name: string; role?: string | null }
+            >();
+            for (const a of b.agentAssignments || []) {
+              const person = a.cadre || a.boothAgent;
+              if (person?.name) {
+                agentNamesMap.set(`${a.cadre ? 'C' : 'B'}:${person.id}`, {
+                  name: person.name,
+                  role: a.role,
+                });
+              }
+            }
+            for (const c of b.agents || []) {
+              if (c?.name && !agentNamesMap.has(`C:${c.id}`)) {
+                agentNamesMap.set(`C:${c.id}`, {
+                  name: c.name,
+                  role: 'Booth Agent',
+                });
+              }
+            }
+            const agentsList = Array.from(agentNamesMap.values());
+            const agentsCount = agentsList.length;
+
+            const totalPolled = er?.totalVotesPolled || 0;
+            const rTvkVotes = er?.tvkVotes || 0;
+            const rParty1Votes = er?.topParty1Votes || 0;
+            const rParty2Votes = er?.topParty2Votes || 0;
+            const rParty1Name = er?.topParty1Name || 'DMK';
+            const rParty2Name = er?.topParty2Name || 'AIADMK';
+            const rTvkPct = er
+              ? er.tvkPercentage > 0
+                ? Math.round(er.tvkPercentage * 10) / 10
+                : totalPolled > 0
+                ? Math.round((rTvkVotes / totalPolled) * 1000) / 10
+                : 0
+              : 0;
+            const rIsTVKLead = er
+              ? rTvkVotes >= rParty1Votes && rTvkVotes >= rParty2Votes
+              : false;
+            const maxOpponentVotes = Math.max(rParty1Votes, rParty2Votes);
+            const rMargin = er ? Math.abs(rTvkVotes - maxOpponentVotes) : 0;
+            const rWinner = er
+              ? er.winnerPartyName ||
+                (rIsTVKLead
+                  ? 'TVK'
+                  : rParty1Votes >= rParty2Votes
+                  ? rParty1Name
+                  : rParty2Name)
+              : null;
+
+            return {
+              id: b.id,
+              boothNo: b.boothNo,
+              name: b.name,
+              nameTa: trans?.ta?.name || b.name,
+              area: b.area || null,
+              panchayatName: b.panchayatRel?.name || null,
+              panchayatNameTa:
+                b.panchayatRel?.nameTa ||
+                (b.panchayatRel?.name
+                  ? translateOrgUnitNameToTamil(b.panchayatRel.name)
+                  : null),
+              kilaiNames: (b.kilais || []).map((k) => k.name),
+              totalVoters: b.totalCount || 0,
+              maleCount: b.maleCount || 0,
+              femaleCount: b.femaleCount || 0,
+              thirdGenderCount: b.thirdGenderCount || 0,
+              agentsCount,
+              agents: agentsList,
+              electionResult: er
+                ? {
+                    electionYear: er.electionYear,
+                    electionName: er.electionName,
+                    totalVotesPolled: totalPolled,
+                    tvkVotes: rTvkVotes,
+                    tvkPercentage: rTvkPct,
+                    topParty1Name: rParty1Name,
+                    topParty1Votes: rParty1Votes,
+                    topParty2Name: rParty2Name,
+                    topParty2Votes: rParty2Votes,
+                    winnerPartyName: rWinner,
+                    margin: rMargin,
+                    isTVKLead: rIsTVKLead,
+                  }
+                : null,
+            };
+          })
+        : [];
 
     return {
       level,
@@ -719,6 +1113,9 @@ export class ReportsService {
           margin,
           isTVKLead,
         },
+        ...(level !== 'village'
+          ? { topBooths, topBoothsByPercentage, topBoothsByVotes }
+          : { villageBooths }),
       },
     };
   }

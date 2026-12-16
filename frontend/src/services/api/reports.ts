@@ -112,6 +112,63 @@ export interface StrengthComparisonData {
   }>;
 }
 
+export interface TopBoothItem {
+  id: string;
+  boothNo: string;
+  name: string;
+  nameTa?: string;
+  area?: string | null;
+  unionName?: string | null;
+  unionNameTa?: string | null;
+  panchayatName?: string | null;
+  panchayatNameTa?: string | null;
+  villageNames: string[];
+  villageNamesTa: string[];
+  totalVoters: number;
+  agentsCount: number;
+  totalVotesPolled: number;
+  tvkVotes: number;
+  tvkPercentage: number;
+  topParty1Name: string;
+  topParty1Votes: number;
+  topParty2Name: string;
+  topParty2Votes: number;
+  winnerPartyName: string;
+  margin: number;
+  isTVKLead: boolean;
+}
+
+export interface VillageBoothItem {
+  id: string;
+  boothNo: string;
+  name: string;
+  nameTa?: string;
+  area?: string | null;
+  panchayatName?: string | null;
+  panchayatNameTa?: string | null;
+  kilaiNames: string[];
+  totalVoters: number;
+  maleCount: number;
+  femaleCount: number;
+  thirdGenderCount: number;
+  agentsCount: number;
+  agents: Array<{ name: string; role?: string | null }>;
+  electionResult: {
+    electionYear: string;
+    electionName: string;
+    totalVotesPolled: number;
+    tvkVotes: number;
+    tvkPercentage: number;
+    topParty1Name: string;
+    topParty1Votes: number;
+    topParty2Name: string;
+    topParty2Votes: number;
+    winnerPartyName: string | null;
+    margin: number;
+    isTVKLead: boolean;
+  } | null;
+}
+
 export interface BoothOverviewData {
   coverage: {
     totalBooths: number;
@@ -138,6 +195,10 @@ export interface BoothOverviewData {
     margin: number;
     isTVKLead: boolean;
   };
+  topBooths?: TopBoothItem[];
+  topBoothsByPercentage?: TopBoothItem[];
+  topBoothsByVotes?: TopBoothItem[];
+  villageBooths?: VillageBoothItem[];
 }
 
 export interface ScopedAnalytics {

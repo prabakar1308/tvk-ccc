@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service';
 import { AssignWingMemberDto } from './dto/assign-wing-member.dto';
 import { CadreLevel } from '@prisma/client';
+import { compareCadrePositionAndTieBreaker } from '../cadre/cadre.service';
 
 @Injectable()
 export class WingsService {
@@ -69,6 +70,7 @@ export class WingsService {
         { role: 'asc' },
         { position: 'asc' },
         { createdAt: 'desc' },
+        { id: 'asc' },
       ],
     });
 
@@ -78,11 +80,7 @@ export class WingsService {
       if (isCoordA && !isCoordB) return -1;
       if (!isCoordA && isCoordB) return 1;
 
-      const posA = a.position && a.position > 0 ? a.position : 9999;
-      const posB = b.position && b.position > 0 ? b.position : 9999;
-      if (posA !== posB) return posA - posB;
-
-      return 0;
+      return compareCadrePositionAndTieBreaker(a, b);
     });
   }
 
